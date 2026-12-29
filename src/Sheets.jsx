@@ -1,22 +1,12 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { addGoal, addTransaction, addWant, changeCategory, depositToGoal, importMessage, removeTransaction, saveProfile } from './actions.js';
-import { bucketNames, categories, money } from './domain.js';
+import { bucketNames, money } from './domain.js';
+import { fullAmount, groupOf } from './group.js';
 import { useTheme } from './theme.js';
-import { Button, Chip, Field, Segmented, Sheet, Txt, styles } from './ui.jsx';
+import { Button, Field, Segmented, Sheet, Txt } from './ui.jsx';
+import CategoryPicker from './CategoryPicker.jsx';
 import ReviewSheet from './ReviewSheet.jsx';
-
-function CategoryPicker({ value, onChange }) {
-  const theme = useTheme();
-  return (
-    <View style={{ marginBottom: 18 }}>
-      <Txt size="small" color={theme.muted} style={{ marginBottom: 8 }}>Category</Txt>
-      <View style={styles.wrap}>
-        {categories.map(category => <Chip key={category.id} selected={value === category.id} icon={category.icon} iconColor={category.color} onPress={() => onChange(category.id)}>{category.name}</Chip>)}
-      </View>
-    </View>
-  );
-}
 
 function FormSheet({ title, action, kind, onClose, onSubmit, children }) {
   const theme = useTheme();
@@ -38,15 +28,15 @@ function useForm(initial) {
 }
 
 function TransactionSheet({ commit, onClose }) {
-  const [form, field, setForm] = useForm({ type: 'debit', categoryId: 'cat-01', amount: '', merchant: '' });
+  const [form, field, setForm] = useForm({ type: 'debit', categoryId: 'cat-01', amount: '', merchant: '', group: null });
   return (
     <FormSheet title="Add transaction" action="Save" onClose={onClose} onSubmit={() => commit(data => addTransaction(data, form))}>
       <View style={{ marginBottom: 16 }}>
-        <Segmented label="Type" options={[['debit', 'Expense'], ['credit', 'Income']]} value={form.type} onChange={type => setForm(previous => ({ ...previous, type, categoryId: type === 'credit' ? 'cat-11' : 'cat-01' }))} />
+        <Segmented label="Type" options={[['debit', 'Expense'], ['credit', 'Income']]} value={form.type} onChange={type => setForm(previous => ({ ...previous, type, group: null, categoryId: type === 'credit' ? 'cat-11' : 'cat-01' }))} />
       </View>
       <Field label="Amount" numeric value={form.amount} onChangeText={field('amount')} placeholder="₹0" />
       <Field label={form.type === 'credit' ? 'Received from' : 'Paid to'} value={form.merchant} onChangeText={field('merchant')} />
-      <CategoryPicker value={form.categoryId} onChange={field('categoryId')} />
+      <CategoryPicker value={form.categoryId} onChange={field('categoryId')} total={Number(String(form.amount).replaceAll(',', '')) || 0} group={form.group} onGroupChange={form.type === 'debit' ? field('group') : undefined} />
     </FormSheet>
   );
 }
@@ -54,6 +44,7 @@ function TransactionSheet({ commit, onClose }) {
 function DetailSheet({ item, commit, onClose }) {
   const theme = useTheme();
   const [categoryId, setCategoryId] = useState(item.category_id);
+  const [group, setGroup] = useState(groupOf(item));
   const [confirming, setConfirming] = useState(false);
   if (confirming) {
     return (
@@ -63,10 +54,10 @@ function DetailSheet({ item, commit, onClose }) {
     );
   }
   return (
-    <FormSheet title={item.merchant_name} action="Save" onClose={onClose} onSubmit={() => commit(data => changeCategory(data, item.id, categoryId))}>
+    <FormSheet title={item.merchant_name} action="Save" onClose={onClose} onSubmit={() => commit(data => changeCategory(data, item.id, categoryId, group))}>
       <Txt size="title" color={item.type === 'credit' ? theme.green : theme.ink}>{item.type === 'credit' ? '+' : '-'}{money(item.amount)}</Txt>
       <Txt color={theme.muted} style={{ marginBottom: 18 }}>{new Date(item.transaction_date).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</Txt>
-      <CategoryPicker value={categoryId} onChange={setCategoryId} />
+      <CategoryPicker value={categoryId} onChange={setCategoryId} total={fullAmount(item)} group={group} onGroupChange={item.type === 'debit' ? setGroup : undefined} />
       <Button kind="danger" icon="trash-outline" onPress={() => setConfirming(true)}>Delete transaction</Button>
     </FormSheet>
   );

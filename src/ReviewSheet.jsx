@@ -4,6 +4,7 @@ import { categories, money } from './domain.js';
 import { discardOne, equalShares, queueTotals, quickSettle, settleOne, shareAmounts, splitQueue, suggestedTotals } from './settle.js';
 import { useTheme } from './theme.js';
 import { Button, CategoryIcon, Chip, Field, Row, Segmented, Sheet, Txt, styles } from './ui.jsx';
+import CategoryPicker from './CategoryPicker.jsx';
 
 const countText = count => count === 1 ? '1 payment' : `${count} payments`;
 
@@ -74,17 +75,17 @@ function Split({ queue, onSave }) {
 function OneByOne({ item, left, onSave, onDiscard }) {
   const theme = useTheme();
   const [categoryId, setCategoryId] = useState(item.categoryId);
+  const [group, setGroup] = useState(null);
   return (
     <>
       <Txt size="small" color={theme.muted}>{left === 1 ? 'Last one' : `${left} left`}</Txt>
       <Txt size="display" color={item.type === 'credit' ? theme.green : theme.ink}>{item.type === 'credit' ? '+' : '-'}{money(item.amount)}</Txt>
       <Txt size="strong">{item.merchant || (item.type === 'credit' ? 'Money received' : 'Payment')}</Txt>
       <Txt color={theme.muted} style={{ marginBottom: 16 }}>{item.source}, {new Date(item.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Txt>
-      <View style={[styles.wrap, { marginBottom: 18 }]}>
-        {categories.map(category => <Chip key={category.id} selected={categoryId === category.id} icon={category.icon} iconColor={category.color} onPress={() => setCategoryId(category.id)}>{category.name}</Chip>)}
-      </View>
+      <CategoryPicker value={categoryId} onChange={setCategoryId} total={item.amount} group={group} onGroupChange={item.type === 'debit' ? setGroup : undefined} />
+      {item.type === 'credit' && <Txt size="small" color={theme.muted} style={{ marginBottom: 14 }}>If a friend is paying you back for a group expense, choose Don't track this one so it isn't counted as income.</Txt>}
       <View style={{ gap: 10 }}>
-        <Button onPress={() => onSave(categoryId)}>{left === 1 ? 'Save' : 'Save and next'}</Button>
+        <Button onPress={() => onSave(categoryId, group)}>{left === 1 ? 'Save' : 'Save and next'}</Button>
         <Button kind="plain" onPress={onDiscard}>Don't track this one</Button>
       </View>
     </>
@@ -102,14 +103,14 @@ export default function ReviewSheet({ data, commit, notify, onClose }) {
     commit(operation);
     if (message) { notify(message); onClose(); }
   };
-  const guarded = (operation, message) => { try { apply(operation, message); } catch (failure) { setError(failure.message); } };
+  const guarded = (operation, message) => { try { setError(''); apply(operation, message); } catch (failure) { setError(failure.message); } };
   const lastOne = message => queue.length === 1 ? message : '';
   if (!queue.length) return null;
   return (
-    <Sheet visible title={titles[step]} onClose={onClose} footer={<Button kind="plain" onPress={step === 'start' ? onClose : () => setStep('start')}>{step === 'start' ? 'Later' : 'Back'}</Button>}>
+    <Sheet visible title={titles[step]} onClose={onClose} footer={<Button kind="plain" onPress={step === 'start' ? onClose : () => { setError(''); setStep('start'); }}>{step === 'start' ? 'Later' : 'Back'}</Button>}>
       {step === 'start' && <Start queue={queue} onQuick={() => guarded(quickSettle, `${countText(queue.length)} sorted.`)} onChoose={() => setStep('split')} onOneByOne={() => setStep('single')} />}
       {step === 'split' && <Split queue={queue} onSave={shares => apply(current => splitQueue(current, shares), `${countText(queue.length)} sorted.`)} />}
-      {step === 'single' && <OneByOne key={queue[0].id} item={queue[0]} left={queue.length} onSave={categoryId => guarded(current => settleOne(current, queue[0].id, categoryId), lastOne('All payments sorted.'))} onDiscard={() => guarded(current => discardOne(current, queue[0].id), lastOne('All payments sorted.'))} />}
+      {step === 'single' && <OneByOne key={queue[0].id} item={queue[0]} left={queue.length} onSave={(categoryId, group) => guarded(current => settleOne(current, queue[0].id, categoryId, group), lastOne('All payments sorted.'))} onDiscard={() => guarded(current => discardOne(current, queue[0].id), lastOne('All payments sorted.'))} />}
       {error !== '' && <Txt accessibilityRole="alert" color={theme.red}>{error}</Txt>}
     </Sheet>
   );

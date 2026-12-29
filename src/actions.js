@@ -1,4 +1,5 @@
 import { bucketNames, categories, cooldown, createTransaction, generateId, parseSms, positiveAmount } from './domain.js';
+import { withGroup } from './group.js';
 
 const requireText = (value, message) => {
   const text = String(value ?? '').trim();
@@ -7,7 +8,7 @@ const requireText = (value, message) => {
 };
 
 export function addTransaction(data, form) {
-  return { ...data, transactions: [createTransaction(form), ...data.transactions] };
+  return { ...data, transactions: [withGroup(createTransaction(form), form.group), ...data.transactions] };
 }
 
 export function importMessage(data, text) {
@@ -17,13 +18,13 @@ export function importMessage(data, text) {
   return { ...data, transactions: [parsed, ...data.transactions] };
 }
 
-export function changeCategory(data, id, categoryId) {
+export function changeCategory(data, id, categoryId, group = null) {
   const category = categories.find(item => item.id === categoryId);
   if (!category) throw new Error('Choose a category.');
   return {
     ...data,
     transactions: data.transactions.map(item => item.id !== id ? item : {
-      ...item, category_id: category.id, category_name: category.name, category_icon: category.icon,
+      ...withGroup(item, group), category_id: category.id, category_name: category.name, category_icon: category.icon,
       bucket_id: item.type === 'debit' ? (category.essential ? 'essentials' : 'fun') : null, synced: 0,
     }),
   };

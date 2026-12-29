@@ -1,4 +1,5 @@
 import { categories, createTransaction } from './domain.js';
+import { withGroup } from './group.js';
 
 const cents = value => Math.round(value * 100);
 
@@ -25,10 +26,10 @@ const finish = (data, transactions) => ({ ...data, queue: [], transactions: [...
 
 export const quickSettle = data => finish(data, data.queue.map(item => toTransaction(item, item.categoryId)));
 
-export function settleOne(data, id, categoryId) {
+export function settleOne(data, id, categoryId, group = null) {
   const item = data.queue.find(candidate => candidate.id === id);
   if (!item) throw new Error('This payment was already sorted.');
-  return { ...data, queue: data.queue.filter(candidate => candidate.id !== id), transactions: [toTransaction(item, categoryId), ...data.transactions] };
+  return { ...data, queue: data.queue.filter(candidate => candidate.id !== id), transactions: [withGroup(toTransaction(item, categoryId), group), ...data.transactions] };
 }
 
 export const discardOne = (data, id) => ({ ...data, queue: data.queue.filter(item => item.id !== id) });

@@ -19,7 +19,7 @@ function Chevron() {
 
 export function More({ app }) {
   const { data, go, open } = app;
-  const pages = [['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['settings', 'Settings', 'Theme, backup and app details', 'settings-outline']];
+  const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['settings', 'Settings', 'Theme, backup and app details', 'settings-outline']];
   return (
     <>
       <Card style={{ paddingVertical: 6 }}>

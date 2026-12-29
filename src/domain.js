@@ -104,6 +104,7 @@ export function validateBackup(value) {
     positiveAmount(item.amount);
     if (typeof item.id !== 'string' || !item.id || ids.has(item.id) || !['credit', 'debit'].includes(item.type) || !Number.isFinite(item.transaction_date)) throw new Error('Invalid transaction in backup.');
     if (typeof item.merchant_name !== 'string' || typeof item.category_name !== 'string' || typeof item.payment_mode !== 'string') throw new Error('Invalid transaction labels in backup.');
+    if (item.group_total != null && !(Number.isFinite(item.group_total) && item.group_total >= item.amount)) throw new Error('Invalid group expense in backup.');
     ids.add(item.id);
   }
   for (const goal of value.goals) {
