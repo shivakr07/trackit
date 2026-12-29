@@ -6,10 +6,17 @@
     "orientation": "portrait",
     "scheme": "trackit-recovered",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "newArchEnabled": true,
     "android": {
       "package": "com.trackit.app.recovered",
-      "versionCode": 3
+      "versionCode": 3,
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundImage": "./assets/adaptive-background.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.trackit.app.recovered",
@@ -17,6 +24,7 @@
     },
     "web": {
       "bundler": "metro",
+      "favicon": "./assets/favicon.png",
       "output": "single"
     },
     "plugins": [
