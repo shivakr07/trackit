@@ -2,19 +2,21 @@ import { createContext, useContext } from 'react';
 
 const light = {
   dark: false,
-  background: '#F2F3F7', card: '#FFFFFF', field: '#F2F3F7', line: '#E6E7EC',
-  ink: '#121316', muted: '#62656E', faint: '#8A8D96',
-  accent: '#0B65D8', onAccent: '#FFFFFF', accentSoft: '#E3EEFD',
-  green: '#0B7A55', greenSoft: '#DFF4EB', red: '#C7303F', redSoft: '#FCE6E8',
+  background: '#F7F7F9', card: '#FFFFFF', field: '#EDEEF1', line: '#E3E4E8', raised: '#FFFFFF',
+  ink: '#111216', muted: '#5F626B', faint: '#8A8D96',
+  action: '#17181D', onAction: '#FFFFFF', accent: '#4263D6', accentSoft: '#E8ECFA',
+  green: '#17734F', red: '#BF3843', redSoft: '#FAEAEB',
+  glass: '#FFFFFF8C', glassLine: '#FFFFFFE6', glow: ['#A9BEFF', '#DCC8FA'], glowOpacity: 0.6,
   overlay: '#00000066',
 };
 
 const dark = {
   dark: true,
-  background: '#000000', card: '#17181B', field: '#24262B', line: '#2B2D33',
-  ink: '#F5F6F8', muted: '#A9ACB5', faint: '#858892',
-  accent: '#6BAEFF', onAccent: '#001B3D', accentSoft: '#14294A',
-  green: '#5AD3A4', greenSoft: '#10301F', red: '#FF8088', redSoft: '#3A1519',
+  background: '#0B0C0F', card: '#15171B', field: '#1D2025', line: '#272A31', raised: '#33373F',
+  ink: '#F2F3F5', muted: '#A3A7B0', faint: '#7F838D',
+  action: '#F2F3F5', onAction: '#111216', accent: '#8FA8FF', accentSoft: '#1D2540',
+  green: '#6CCBA3', red: '#F28A92', redSoft: '#33191C',
+  glass: '#FFFFFF0F', glassLine: '#FFFFFF1F', glow: ['#2F4BA8', '#573A8C'], glowOpacity: 0.5,
   overlay: '#000000A6',
 };
 

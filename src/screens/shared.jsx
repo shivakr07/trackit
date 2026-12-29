@@ -26,7 +26,7 @@ export function CaptureCard({ capture, go }) {
 export function MonthPicker({ date, setDate }) {
   const move = amount => setDate(new Date(date.getFullYear(), date.getMonth() + amount, 1));
   return (
-    <View style={[styles.inline, { justifyContent: 'space-between', marginBottom: 6 }]}>
+    <View style={[styles.inline, { justifyContent: 'space-between', marginHorizontal: -13, marginBottom: 6 }]}>
       <IconButton icon="chevron-back" label="Previous month" onPress={() => move(-1)} />
       <Txt size="strong">{date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</Txt>
       <IconButton icon="chevron-forward" label="Next month" onPress={() => move(1)} />
@@ -34,11 +34,11 @@ export function MonthPicker({ date, setDate }) {
   );
 }
 
-export function TransactionList({ items, open, emptyText }) {
+export function TransactionList({ items, open, emptyText, showDay = true }) {
   const theme = useTheme();
-  if (!items.length) return <Card><Empty text={emptyText} /></Card>;
+  if (!items.length) return <Empty text={emptyText} />;
   return (
-    <Card style={{ paddingVertical: 6 }}>
+    <View>
       {items.map((item, index) => {
         const category = categoryOf(item);
         const day = new Date(item.transaction_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -47,14 +47,14 @@ export function TransactionList({ items, open, emptyText }) {
             key={item.id}
             last={index === items.length - 1}
             label={`Edit ${item.merchant_name} transaction`}
-            leading={<CategoryIcon icon={category.icon} color={category.color} />}
+            leading={<CategoryIcon icon={category.icon} />}
             title={item.merchant_name}
-            detail={`${item.category_name || 'Other'}${item.group_total ? ' · Group' : ''} · ${day}`}
+            detail={`${item.category_name || 'Other'}${item.group_total ? ' · Group' : ''}${showDay ? ` · ${day}` : ''}`}
             trailing={<Txt size="strong" color={item.type === 'credit' ? theme.green : theme.ink}>{item.type === 'credit' ? '+' : '-'}{money(item.amount)}</Txt>}
             onPress={() => open('detail', { item })}
           />
         );
       })}
-    </Card>
+    </View>
   );
 }

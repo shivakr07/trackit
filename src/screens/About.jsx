@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import appConfig from '../../app.json';
 import icon from '../../assets/icon.png';
 import { useTheme } from '../theme.js';
-import { Card, Row, Section, Txt } from '../ui.jsx';
+import { Row, Section, Txt, radius } from '../ui.jsx';
 
 const place = Platform.OS === 'web' ? 'in this browser' : 'on your phone';
 const safety = [
@@ -24,19 +24,19 @@ export default function About() {
   return (
     <>
       <View style={{ alignItems: 'center', gap: 4, paddingBottom: 8 }}>
-        <Image source={icon} accessibilityIgnoresInvertColors style={{ width: 84, height: 84, borderRadius: 24, marginBottom: 8 }} />
+        <Image source={icon} accessibilityIgnoresInvertColors style={{ width: 84, height: 84, borderRadius: radius, marginBottom: 8 }} />
         <Txt size="heading">Trackit</Txt>
         <Txt size="small" color={theme.muted}>Version {appConfig.expo.version}</Txt>
       </View>
       <Section title="Your data is safe">
-        <Card style={{ paddingVertical: 6 }}>
-          {safety.map(([name, title, detail], index) => <Row key={title} last={index === safety.length - 1} leading={<Ionicons name={name} size={24} color={theme.green} />} title={title} detail={detail} />)}
-        </Card>
+        <View>
+          {safety.map(([name, title, detail], index) => <Row key={title} last={index === safety.length - 1} leading={<Ionicons name={name} size={21} color={theme.ink} />} title={title} detail={detail} />)}
+        </View>
       </Section>
       <Section title="Good to know">
-        <Card style={{ paddingVertical: 6 }}>
+        <View>
           {tips.map(([title, detail], index) => <Row key={title} last={index === tips.length - 1} title={title} detail={detail} />)}
-        </Card>
+        </View>
       </Section>
     </>
   );

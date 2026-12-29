@@ -9,7 +9,7 @@ import { Button, Card, Empty, Row, Section, Segmented, Txt, styles } from '../ui
 
 function MenuIcon({ name }) {
   const theme = useTheme();
-  return <Ionicons name={name} size={24} color={theme.accent} />;
+  return <Ionicons name={name} size={21} color={theme.ink} />;
 }
 
 function Chevron() {
@@ -23,12 +23,10 @@ export function More({ app }) {
   const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['settings', 'Settings', 'Theme and backup', 'settings-outline'], ['about', 'About', 'Privacy and your data', 'shield-checkmark-outline']];
   return (
     <>
-      <Card style={{ paddingVertical: 6 }}>
-        <Row last leading={<MenuIcon name="person-circle-outline" />} title={data.settings.displayName || 'Your profile'} detail={data.settings.monthlyIncome ? `${money(data.settings.monthlyIncome)} a month` : 'Add your salary'} trailing={<Chevron />} onPress={() => open('profile')} label="Edit profile" />
-      </Card>
-      <Card style={{ paddingVertical: 6, marginTop: 14 }}>
+      <View>
+        <Row leading={<MenuIcon name="person-circle-outline" />} title={data.settings.displayName || 'Your profile'} detail={data.settings.monthlyIncome ? `${money(data.settings.monthlyIncome)} a month` : 'Add your salary'} trailing={<Chevron />} onPress={() => open('profile')} label="Edit profile" />
         {pages.map(([key, title, detail, icon], index) => <Row key={key} last={index === pages.length - 1} leading={<MenuIcon name={icon} />} title={title} detail={detail} trailing={<Chevron />} onPress={() => go(key)} label={title} />)}
-      </Card>
+      </View>
       <Txt size="small" color={theme.muted} accessibilityLabel="Made with love" style={{ textAlign: 'center', marginTop: 32 }}>Made with love ❤️</Txt>
     </>
   );
@@ -115,8 +113,8 @@ export function Subscriptions({ app }) {
   const recurring = recurringPayments(app.data.transactions);
   if (!recurring.length) return <Card><Empty icon="repeat-outline" text="No repeating payments found yet" /></Card>;
   return (
-    <Card style={{ paddingVertical: 6 }}>
+    <View>
       {recurring.map((items, index) => <Row key={items[0].id} last={index === recurring.length - 1} leading={<MenuIcon name="repeat-outline" />} title={items[0].merchant_name} detail={`${items.length} similar payments`} trailing={money(items[0].amount)} />)}
-    </Card>
+    </View>
   );
 }

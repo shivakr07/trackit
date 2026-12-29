@@ -22,12 +22,12 @@ export default function GroupSpend({ app }) {
         </View>
       </Card>
       <Section title="Group expenses">
-        <Card style={items.length ? { paddingVertical: 6 } : undefined}>
+        <View>
           {items.length ? items.map((item, index) => {
             const category = categoryOf(item);
-            return <Row key={item.id} last={index === items.length - 1} leading={<CategoryIcon icon={category.icon} color={category.color} />} title={item.merchant_name} detail={`${category.name}${item.group_people ? ` · ${item.group_people} people` : ''} · your share ${money(item.amount)}`} trailing={money(item.group_total)} onPress={() => open('detail', { item })} label={`Edit ${item.merchant_name} transaction`} />;
+            return <Row key={item.id} last={index === items.length - 1} leading={<CategoryIcon icon={category.icon} />} title={item.merchant_name} detail={`${item.group_people ? `${item.group_people} people · ` : ''}Your share ${money(item.amount)}`} trailing={money(item.group_total)} onPress={() => open('detail', { item })} label={`Edit ${item.merchant_name} transaction`} />;
           }) : <Empty icon="people-outline" text="No group expenses this month" />}
-        </Card>
+        </View>
       </Section>
     </>
   );

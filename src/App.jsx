@@ -2,6 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Ionicons } from '@expo/vector-icons';
 import paymentListener from '../modules/payment-listener';
 import { monthSummary } from './domain.js';
@@ -9,7 +13,8 @@ import { bucketOf, dailyAllowance, planAmounts } from './plan.js';
 import { ingest } from './queue.js';
 import { loadData, saveData } from './storage';
 import { ThemeContext, resolveTheme, useTheme } from './theme.js';
-import { IconButton, Txt, styles as shared } from './ui.jsx';
+import { IconButton, Txt, radius, styles as shared } from './ui.jsx';
+import Glow from './Glow.jsx';
 import Sheets from './Sheets.jsx';
 import Home from './screens/Home.jsx';
 import Activity from './screens/Activity.jsx';
@@ -73,15 +78,16 @@ function Shell({ data, commit, capture }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top', 'bottom']}>
+      {screen === 'home' && <Glow />}
       <View style={styles.frame}>
         <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            {!isTab && <IconButton icon="chevron-back" label="Back" onPress={() => go('more')} />}
+            {!isTab && <View style={{ marginLeft: -13 }}><IconButton icon="chevron-back" label="Back" onPress={() => go('more')} /></View>}
             <View style={shared.grow}>
               <Txt size="title" accessibilityRole="header">{title}</Txt>
               {screen === 'home' && data.settings.displayName !== '' && <Txt color={theme.muted}>Hello, {data.settings.displayName}</Txt>}
             </View>
-            {['home', 'activity'].includes(screen) && <IconButton icon="add" label="Add transaction" onPress={() => setSheet({ kind: 'transaction' })} />}
+            {['home', 'activity'].includes(screen) && <IconButton filled icon="add" label="Add transaction" onPress={() => setSheet({ kind: 'transaction' })} />}
           </View>
           {notice !== '' && (
             <View style={[styles.notice, { backgroundColor: theme.accentSoft }]}>
@@ -91,13 +97,13 @@ function Shell({ data, commit, capture }) {
           )}
           <Screen app={app} />
         </ScrollView>
-        <View style={[styles.tabBar, { backgroundColor: theme.background }]} accessibilityRole="tablist">
+        <View style={[styles.tabBar, { backgroundColor: theme.background, borderColor: theme.line }]} accessibilityRole="tablist">
           {tabs.map(([key, label, icon]) => {
             const selected = key === screen || (key === 'more' && !isTab);
             return (
               <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => go(key)} style={styles.tab}>
-                <Ionicons name={selected ? icon : `${icon}-outline`} size={23} color={selected ? theme.accent : theme.muted} />
-                <Txt size="small" color={selected ? theme.accent : theme.muted} style={{ fontSize: 12, fontWeight: selected ? '700' : '500' }}>{label}</Txt>
+                <Ionicons name={selected ? icon : `${icon}-outline`} size={21} color={selected ? theme.ink : theme.muted} />
+                <Txt size="small" color={selected ? theme.ink : theme.muted} style={{ fontSize: 11, lineHeight: 15, fontFamily: 'Inter_500Medium' }}>{label}</Txt>
               </Pressable>
             );
           })}
@@ -112,6 +118,7 @@ const newVisitAfter = 30 * 60 * 1000;
 
 export default function App() {
   const deviceScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
   const [data, setData] = useState(null);
   const [fatal, setFatal] = useState('');
   const [capture, setCapture] = useState({ supported: paymentListener !== null, enabled: false, error: '', checked: paymentListener === null, visit: 1 });
@@ -155,7 +162,7 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeContext.Provider value={theme}>
         <StatusBar style={theme.dark ? 'light' : 'dark'} />
-        {data ? <Shell data={data} commit={commit} capture={capture} /> : (
+        {data && (fontsLoaded || fontError) ? <Shell data={data} commit={commit} capture={capture} /> : (
           <View style={[styles.loading, { backgroundColor: theme.background }]}>
             {fatal ? <Txt color={theme.red}>{fatal}</Txt> : <ActivityIndicator size="large" color={theme.accent} />}
           </View>
@@ -167,10 +174,10 @@ export default function App() {
 
 const styles = StyleSheet.create({
   frame: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  content: { paddingHorizontal: 14, paddingBottom: 28 },
-  header: { minHeight: 116, paddingTop: 34, paddingBottom: 14, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  notice: { borderRadius: 22, paddingLeft: 18, paddingRight: 4, marginBottom: 14, flexDirection: 'row', alignItems: 'center' },
-  tabBar: { flexDirection: 'row', minHeight: 64, paddingHorizontal: 6 },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  header: { minHeight: 88, paddingTop: 18, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  notice: { borderRadius: radius, paddingLeft: 16, paddingRight: 4, marginBottom: 14, flexDirection: 'row', alignItems: 'center' },
+  tabBar: { flexDirection: 'row', minHeight: 62, borderTopWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
 });

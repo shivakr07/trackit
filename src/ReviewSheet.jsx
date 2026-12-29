@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { categories, money } from './domain.js';
 import { discardOne, equalShares, queueTotals, quickSettle, settleOne, shareAmounts, splitQueue, suggestedTotals } from './settle.js';
 import { useTheme } from './theme.js';
-import { Button, CategoryIcon, Chip, Field, Row, Segmented, Sheet, Txt, styles } from './ui.jsx';
+import { Button, CategoryIcon, Chip, Field, Row, Segmented, Sheet, Txt, radius, styles } from './ui.jsx';
 import CategoryPicker from './CategoryPicker.jsx';
 
 const countText = count => count === 1 ? '1 payment' : `${count} payments`;
@@ -16,12 +16,12 @@ function Start({ queue, onQuick, onChoose, onOneByOne }) {
     <>
       <Txt size="display" adjustsFontSizeToFit numberOfLines={1}>{money(spent)}</Txt>
       <Txt color={theme.muted} style={{ marginBottom: 18 }}>spent{received > 0 ? `, plus ${money(received)} received` : ''}</Txt>
-      <View style={{ backgroundColor: theme.field, borderRadius: 22, padding: 16, gap: 10, marginBottom: 16 }}>
+      <View style={{ borderWidth: 1, borderColor: theme.line, borderRadius: radius, padding: 16, gap: 10, marginBottom: 16 }}>
         <Txt size="heading">Quick settle</Txt>
         <Txt color={theme.muted}>Sorts everything by shop name. You can change it later.</Txt>
         {suggestions.map(({ category, amount }) => (
           <View key={category.id} style={[styles.inline, { justifyContent: 'space-between' }]}>
-            <View style={[styles.inline, styles.grow]}><CategoryIcon icon={category.icon} color={category.color} size={32} /><Txt>{category.name}</Txt></View>
+            <View style={[styles.inline, styles.grow]}><CategoryIcon icon={category.icon} size={32} /><Txt>{category.name}</Txt></View>
             <Txt size="strong">{money(amount)}</Txt>
           </View>
         ))}
@@ -51,7 +51,7 @@ function Split({ queue, onSave }) {
     <>
       <Txt color={theme.muted} style={{ marginBottom: 14 }}>Divide {money(spent)} between the categories you pick.{received > 0 ? ` The ${money(received)} you received is saved as Income.` : ''}</Txt>
       <View style={[styles.wrap, { marginBottom: 18 }]}>
-        {categories.filter(category => category.id !== 'cat-11').map(category => <Chip key={category.id} selected={selected.includes(category.id)} icon={category.icon} iconColor={category.color} onPress={() => toggle(category.id)}>{category.name}</Chip>)}
+        {categories.filter(category => category.id !== 'cat-11').map(category => <Chip key={category.id} selected={selected.includes(category.id)} icon={category.icon} onPress={() => toggle(category.id)}>{category.name}</Chip>)}
       </View>
       {selected.length > 0 && (
         <>

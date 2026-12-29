@@ -4,13 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from './theme.js';
 
+export const radius = 6;
+
 const textSizes = {
-  display: { fontSize: 38, lineHeight: 46, fontWeight: '700' },
-  title: { fontSize: 30, lineHeight: 38, fontWeight: '700' },
-  heading: { fontSize: 20, lineHeight: 27, fontWeight: '700' },
-  strong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
-  body: { fontSize: 16, lineHeight: 23, fontWeight: '400' },
-  small: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  display: { fontSize: 42, lineHeight: 50, letterSpacing: -1.2, fontFamily: 'Inter_600SemiBold' },
+  title: { fontSize: 26, lineHeight: 33, letterSpacing: -0.6, fontFamily: 'Inter_600SemiBold' },
+  heading: { fontSize: 18, lineHeight: 25, letterSpacing: -0.2, fontFamily: 'Inter_600SemiBold' },
+  strong: { fontSize: 15, lineHeight: 21, fontFamily: 'Inter_500Medium' },
+  body: { fontSize: 15, lineHeight: 22, fontFamily: 'Inter_400Regular' },
+  small: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_400Regular' },
 };
 
 export function Txt({ size = 'body', color, style, children, ...rest }) {
@@ -18,19 +20,19 @@ export function Txt({ size = 'body', color, style, children, ...rest }) {
   return <Text {...rest} style={[textSizes[size], { color: color || theme.ink, flexShrink: 1 }, style]}>{children}</Text>;
 }
 
-export function IconButton({ icon, label, onPress, color }) {
+export function IconButton({ icon, label, onPress, color, filled = false }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.iconButton, pressed && { backgroundColor: theme.line }]}>
-      <Ionicons name={icon} size={24} color={color || theme.ink} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.iconButton, filled && { backgroundColor: theme.action }, pressed && (filled ? { opacity: 0.75 } : { backgroundColor: theme.line })]}>
+      <Ionicons name={icon} size={22} color={color || (filled ? theme.onAction : theme.ink)} />
     </Pressable>
   );
 }
 
 export function Button({ children, onPress, kind = 'primary', disabled = false, icon, style }) {
   const theme = useTheme();
-  const background = { primary: theme.accent, secondary: theme.accentSoft, danger: theme.redSoft, plain: 'transparent' }[kind];
-  const color = { primary: theme.onAccent, secondary: theme.accent, danger: theme.red, plain: theme.accent }[kind];
+  const background = { primary: theme.action, secondary: theme.field, danger: theme.redSoft, plain: 'transparent' }[kind];
+  const color = { primary: theme.onAction, secondary: theme.ink, danger: theme.red, plain: theme.muted }[kind];
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, { backgroundColor: background, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, style]}>
       {icon && <Ionicons name={icon} size={20} color={color} />}
@@ -41,15 +43,14 @@ export function Button({ children, onPress, kind = 'primary', disabled = false, 
 
 export function Card({ children, style }) {
   const theme = useTheme();
-  return <View style={[styles.card, { backgroundColor: theme.card }, style]}>{children}</View>;
+  return <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.line }, style]}>{children}</View>;
 }
 
 export function Section({ title, action, children }) {
-  const theme = useTheme();
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeading}>
-        <Txt size="strong" color={theme.muted} accessibilityRole="header">{title}</Txt>
+        <Txt size="strong" accessibilityRole="header">{title}</Txt>
         {action}
       </View>
       {children}
@@ -57,10 +58,11 @@ export function Section({ title, action, children }) {
   );
 }
 
-export function CategoryIcon({ icon, color, size = 44 }) {
+export function CategoryIcon({ icon, size = 40 }) {
+  const theme = useTheme();
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${color}26`, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon} size={size * 0.5} color={color} />
+    <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: theme.field, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name={icon} size={size * 0.46} color={theme.ink} />
     </View>
   );
 }
@@ -98,19 +100,19 @@ export function Field({ label, value, onChangeText, numeric = false, multiline =
         autoCorrect={!secure}
         placeholder={placeholder}
         placeholderTextColor={theme.faint}
-        style={[styles.input, { backgroundColor: theme.field, color: theme.ink }, multiline && { minHeight: 110, textAlignVertical: 'top' }]}
+        style={[styles.input, { backgroundColor: theme.card, borderColor: theme.line, color: theme.ink }, multiline && { minHeight: 110, textAlignVertical: 'top' }]}
       />
       {hint ? <Txt size="small" color={theme.muted} style={{ marginTop: 6 }}>{hint}</Txt> : null}
     </View>
   );
 }
 
-export function Chip({ children, selected = false, onPress, icon, iconColor }) {
+export function Chip({ children, selected = false, onPress, icon }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, { backgroundColor: selected ? theme.accentSoft : theme.field, borderColor: selected ? theme.accent : 'transparent' }]}>
-      {icon && <Ionicons name={icon} size={18} color={iconColor || theme.muted} />}
-      <Txt size="small" color={selected ? theme.accent : theme.ink} style={{ fontWeight: '600' }}>{children}</Txt>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, { backgroundColor: selected ? theme.action : 'transparent', borderColor: selected ? theme.action : theme.line }]}>
+      {icon && <Ionicons name={icon} size={16} color={selected ? theme.onAction : theme.muted} />}
+      <Txt size="small" color={selected ? theme.onAction : theme.ink} style={{ fontFamily: 'Inter_500Medium' }}>{children}</Txt>
     </Pressable>
   );
 }
@@ -120,8 +122,8 @@ export function Segmented({ options, value, onChange, label }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, { backgroundColor: theme.field }]}>
       {options.map(([key, text]) => (
-        <Pressable key={key} accessibilityRole="radio" accessibilityLabel={text} accessibilityState={{ checked: value === key }} onPress={() => onChange(key)} style={[styles.segment, value === key && { backgroundColor: theme.accent }]}>
-          <Txt size="small" color={value === key ? theme.onAccent : theme.ink} style={{ fontWeight: '600', textAlign: 'center' }}>{text}</Txt>
+        <Pressable key={key} accessibilityRole="radio" accessibilityLabel={text} accessibilityState={{ checked: value === key }} onPress={() => onChange(key)} style={[styles.segment, value === key && { backgroundColor: theme.raised }]}>
+          <Txt size="small" color={value === key ? theme.ink : theme.muted} style={{ fontFamily: 'Inter_500Medium', textAlign: 'center' }}>{text}</Txt>
         </Pressable>
       ))}
     </View>
@@ -170,21 +172,21 @@ export const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  iconButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  button: { minHeight: 50, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 25, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  card: { borderRadius: 26, paddingHorizontal: 20, paddingVertical: 18 },
-  section: { marginTop: 22 },
-  sectionHeading: { minHeight: 36, paddingHorizontal: 12, marginBottom: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  iconButton: { width: 48, height: 48, borderRadius: radius, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 50, paddingHorizontal: 20, paddingVertical: 12, borderRadius: radius, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  card: { borderRadius: radius, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 16 },
+  section: { marginTop: 8 },
+  sectionHeading: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   row: { minHeight: 64, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', gap: 14 },
   field: { marginBottom: 16 },
-  input: { minHeight: 52, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16 },
-  chip: { minHeight: 42, borderRadius: 21, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  segmented: { flexDirection: 'row', borderRadius: 24, padding: 4 },
-  segment: { flex: 1, minHeight: 42, borderRadius: 21, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
+  input: { minHeight: 52, borderRadius: radius, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, fontFamily: 'Inter_400Regular' },
+  chip: { minHeight: 42, borderRadius: radius, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  segmented: { flexDirection: 'row', borderRadius: radius, padding: 3 },
+  segment: { flex: 1, minHeight: 42, borderRadius: 4, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2 },
   empty: { minHeight: 140, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 },
   overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  sheet: { width: '100%', maxWidth: 600, maxHeight: '90%', borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 22, paddingTop: 16 },
+  sheet: { width: '100%', maxWidth: 600, maxHeight: '90%', borderTopLeftRadius: radius, borderTopRightRadius: radius, paddingHorizontal: 20, paddingTop: 16 },
   sheetHeading: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
 });

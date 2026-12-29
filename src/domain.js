@@ -56,6 +56,29 @@ export function monthSummary(transactions, date = new Date()) {
   };
 }
 
+export function dailySpending(transactions, date = new Date()) {
+  const days = Array(new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()).fill(0);
+  for (const item of transactions) {
+    const when = new Date(item.transaction_date);
+    if (item.type === 'debit' && when.getFullYear() === date.getFullYear() && when.getMonth() === date.getMonth()) days[when.getDate() - 1] += Math.round(item.amount * 100);
+  }
+  return days.map(cents => cents / 100);
+}
+
+// Expects transactions sorted newest first.
+export function groupByDay(transactions) {
+  const groups = [];
+  for (const item of transactions) {
+    const when = new Date(item.transaction_date);
+    const day = new Date(when.getFullYear(), when.getMonth(), when.getDate()).getTime();
+    if (groups.at(-1)?.day !== day) groups.push({ day, items: [], cents: 0 });
+    const group = groups.at(-1);
+    group.items.push(item);
+    if (item.type === 'debit') group.cents += Math.round(item.amount * 100);
+  }
+  return groups.map(({ day, items, cents }) => ({ day, items, spent: cents / 100 }));
+}
+
 export function guessCategory(merchant, type) {
   if (type === 'credit') return categories.find(category => category.name === 'Income');
   const rules = [
