@@ -4,6 +4,7 @@ import { categories, money } from '../domain.js';
 import { useTheme } from '../theme.js';
 import { Card, CategoryIcon, Empty, Progress, Section, Txt, styles } from '../ui.jsx';
 import { MonthPicker } from './shared.jsx';
+import { AiInsights } from '../Ai.jsx';
 
 export default function Insights({ app }) {
   const theme = useTheme();
@@ -41,6 +42,7 @@ export default function Insights({ app }) {
           }) : <Empty icon="bar-chart-outline" text="No spending recorded this month" />}
         </Card>
       </Section>
+      <AiInsights app={app} />
     </>
   );
 }

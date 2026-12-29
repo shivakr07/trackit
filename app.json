@@ -7,9 +7,23 @@
     "scheme": "trackit-recovered",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "android": { "package": "com.trackit.app.recovered" },
-    "ios": { "bundleIdentifier": "com.trackit.app.recovered", "supportsTablet": true },
-    "web": { "bundler": "metro", "output": "single" },
-    "plugins": ["expo-sqlite", "expo-document-picker", "expo-asset", "expo-font"]
+    "android": {
+      "package": "com.trackit.app.recovered"
+    },
+    "ios": {
+      "bundleIdentifier": "com.trackit.app.recovered",
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-document-picker",
+      "expo-asset",
+      "expo-font",
+      "expo-secure-store"
+    ]
   }
 }

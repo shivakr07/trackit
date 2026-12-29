@@ -8,6 +8,7 @@ import { monthSummary } from './domain.js';
 import { bucketOf, dailyAllowance, dayKey, markDaily, planAmounts } from './plan.js';
 import { ingest } from './queue.js';
 import { loadData, saveData } from './storage';
+import { loadAi, saveAi } from './aiStore';
 import { ThemeContext, resolveTheme, useTheme } from './theme.js';
 import { IconButton, Txt, styles as shared } from './ui.jsx';
 import Sheets from './Sheets.jsx';
@@ -30,6 +31,9 @@ function Shell({ data, commit, capture }) {
   const [date, setDate] = useState(new Date());
   const [sheet, setSheet] = useState(null);
   const [notice, setNotice] = useState('');
+  const [ai, setAiState] = useState(null);
+  useEffect(() => { loadAi().then(setAiState).catch(() => setNotice('Couldn\'t read your saved AI key. Connect AI again.')); }, []);
+  const setAi = async config => { await saveAi(config); setAiState(config); };
   const scroll = useRef(null);
   const isTab = tabs.some(([key]) => key === screen);
   const go = next => { setScreen(next); setNotice(''); scroll.current?.scrollTo({ y: 0, animated: false }); };
@@ -57,7 +61,7 @@ function Shell({ data, commit, capture }) {
   const monthly = data.transactions.filter(item => inMonth(new Date(item.transaction_date))).sort((first, second) => second.transaction_date - first.transaction_date);
   const plan = planAmounts(data);
   const app = {
-    data, date, setDate, monthly, go, capture, notify: setNotice,
+    data, date, setDate, monthly, go, capture, ai, setAi, notify: setNotice,
     summary: monthSummary(data.transactions, date),
     daily: dailyAllowance(data),
     open: (kind, values = {}) => setSheet({ kind, ...values }),
@@ -99,7 +103,7 @@ function Shell({ data, commit, capture }) {
           })}
         </View>
       </View>
-      <Sheets sheet={sheet} data={data} commit={commit} notify={setNotice} onClose={() => setSheet(null)} />
+      <Sheets sheet={sheet} data={data} commit={commit} notify={setNotice} ai={ai} setAi={setAi} onClose={() => setSheet(null)} />
     </SafeAreaView>
   );
 }
