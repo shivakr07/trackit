@@ -4,6 +4,7 @@ import { addGoal, addTransaction, addWant, changeCategory, depositToGoal, import
 import { bucketNames, categories, money } from './domain.js';
 import { useTheme } from './theme.js';
 import { Button, Chip, Field, Segmented, Sheet, Txt, styles } from './ui.jsx';
+import ReviewSheet from './ReviewSheet.jsx';
 
 function CategoryPicker({ value, onChange }) {
   const theme = useTheme();
@@ -134,7 +135,7 @@ function RestoreSheet({ backup, commit, onClose }) {
   );
 }
 
-const sheets = { transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: ProfileSheet, restore: RestoreSheet };
+const sheets = { review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: ProfileSheet, restore: RestoreSheet };
 
 export default function Sheets({ sheet, ...rest }) {
   if (!sheet) return null;

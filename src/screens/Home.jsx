@@ -11,6 +11,12 @@ export default function Home({ app }) {
   return (
     <>
       <CaptureCard capture={app.capture} />
+      {data.queue.length > 0 && (
+        <Card style={{ gap: 14, marginBottom: 14 }}>
+          <Txt size="heading">{data.queue.length === 1 ? '1 payment to sort' : `${data.queue.length} payments to sort`}</Txt>
+          <Button onPress={() => open('review')}>Sort now</Button>
+        </Card>
+      )}
       {!data.settings.onboardingDone && (
         <Card style={{ gap: 14, marginBottom: 14 }}>
           <Txt size="heading">Set up your month</Txt>

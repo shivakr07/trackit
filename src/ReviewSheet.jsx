@@ -1,0 +1,116 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import { categories, money } from './domain.js';
+import { discardOne, equalShares, queueTotals, quickSettle, settleOne, shareAmounts, splitQueue, suggestedTotals } from './settle.js';
+import { useTheme } from './theme.js';
+import { Button, CategoryIcon, Chip, Field, Row, Segmented, Sheet, Txt, styles } from './ui.jsx';
+
+const countText = count => count === 1 ? '1 payment' : `${count} payments`;
+
+function Start({ queue, onQuick, onChoose, onOneByOne }) {
+  const theme = useTheme();
+  const { spent, received } = queueTotals(queue);
+  const suggestions = suggestedTotals(queue);
+  return (
+    <>
+      <Txt size="display" adjustsFontSizeToFit numberOfLines={1}>{money(spent)}</Txt>
+      <Txt color={theme.muted} style={{ marginBottom: 18 }}>spent since you last sorted{received > 0 ? `, and ${money(received)} received` : ''}</Txt>
+      <View style={{ backgroundColor: theme.field, borderRadius: 22, padding: 16, gap: 10, marginBottom: 16 }}>
+        <Txt size="heading">Quick settle</Txt>
+        <Txt color={theme.muted}>Saves each payment under the category guessed from its name. Anything unclear goes to Other. You can change them later in Activity.</Txt>
+        {suggestions.map(({ category, amount }) => (
+          <View key={category.id} style={[styles.inline, { justifyContent: 'space-between' }]}>
+            <View style={[styles.inline, styles.grow]}><CategoryIcon icon={category.icon} color={category.color} size={32} /><Txt>{category.name}</Txt></View>
+            <Txt size="strong">{money(amount)}</Txt>
+          </View>
+        ))}
+        <Button onPress={onQuick}>{`Quick settle ${countText(queue.length)}`}</Button>
+      </View>
+      <View style={{ gap: 10 }}>
+        {spent > 0 && <Button kind="secondary" onPress={onChoose}>Split the total by category</Button>}
+        <Button kind="secondary" onPress={onOneByOne}>Sort one by one</Button>
+      </View>
+    </>
+  );
+}
+
+function Split({ queue, onSave }) {
+  const theme = useTheme();
+  const { spent, received } = queueTotals(queue);
+  const [selected, setSelected] = useState([]);
+  const [mode, setMode] = useState('equal');
+  const [percent, setPercent] = useState({});
+  const [error, setError] = useState('');
+  const toggle = id => { setError(''); setSelected(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]); };
+  const shares = mode === 'equal' ? equalShares(selected) : selected.map(categoryId => ({ categoryId, percent: percent[categoryId] }));
+  const total = selected.reduce((sum, id) => sum + (Number(percent[id]) || 0), 0);
+  const equalAmounts = selected.length ? shareAmounts(spent, equalShares(selected)) : [];
+  const save = () => { try { onSave(shares); } catch (failure) { setError(failure.message); } };
+  return (
+    <>
+      <Txt color={theme.muted} style={{ marginBottom: 14 }}>Divide {money(spent)} between the categories you pick.{received > 0 ? ` The ${money(received)} you received is saved as Income.` : ''}</Txt>
+      <View style={[styles.wrap, { marginBottom: 18 }]}>
+        {categories.filter(category => category.id !== 'cat-11').map(category => <Chip key={category.id} selected={selected.includes(category.id)} icon={category.icon} iconColor={category.color} onPress={() => toggle(category.id)}>{category.name}</Chip>)}
+      </View>
+      {selected.length > 0 && (
+        <>
+          <Segmented label="How to split" options={[['equal', 'Equally'], ['percent', 'By percent']]} value={mode} onChange={value => { setError(''); setMode(value); }} />
+          <View style={{ marginTop: 14 }}>
+            {selected.map((id, index) => {
+              const category = categories.find(item => item.id === id);
+              if (mode === 'equal') return <Row key={id} last={index === selected.length - 1} title={category.name} trailing={money(equalAmounts[index].amount)} />;
+              return <Field key={id} label={`${category.name} (%)`} numeric value={percent[id]} onChangeText={value => setPercent(previous => ({ ...previous, [id]: value }))} hint={money(spent * (Number(percent[id]) || 0) / 100)} />;
+            })}
+          </View>
+          {mode === 'percent' && <Txt color={Math.abs(total - 100) < 0.001 ? theme.green : theme.red} style={{ marginBottom: 12 }}>Total: {total}% of 100%</Txt>}
+        </>
+      )}
+      {error !== '' && <Txt accessibilityRole="alert" color={theme.red} style={{ marginBottom: 12 }}>{error}</Txt>}
+      <Button disabled={!selected.length} onPress={save}>Save split</Button>
+    </>
+  );
+}
+
+function OneByOne({ item, left, onSave, onDiscard }) {
+  const theme = useTheme();
+  const [categoryId, setCategoryId] = useState(item.categoryId);
+  return (
+    <>
+      <Txt size="small" color={theme.muted}>{left === 1 ? 'Last one' : `${left} left`}</Txt>
+      <Txt size="display" color={item.type === 'credit' ? theme.green : theme.ink}>{item.type === 'credit' ? '+' : '-'}{money(item.amount)}</Txt>
+      <Txt size="strong">{item.merchant || (item.type === 'credit' ? 'Money received' : 'Payment')}</Txt>
+      <Txt color={theme.muted} style={{ marginBottom: 16 }}>{item.source}, {new Date(item.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Txt>
+      <View style={[styles.wrap, { marginBottom: 18 }]}>
+        {categories.map(category => <Chip key={category.id} selected={categoryId === category.id} icon={category.icon} iconColor={category.color} onPress={() => setCategoryId(category.id)}>{category.name}</Chip>)}
+      </View>
+      <View style={{ gap: 10 }}>
+        <Button onPress={() => onSave(categoryId)}>{left === 1 ? 'Save' : 'Save and next'}</Button>
+        <Button kind="plain" onPress={onDiscard}>Don't track this one</Button>
+      </View>
+    </>
+  );
+}
+
+const titles = { start: 'Payments to sort', split: 'Split the total', single: 'Sort one by one' };
+
+export default function ReviewSheet({ data, commit, notify, onClose }) {
+  const theme = useTheme();
+  const [step, setStep] = useState('start');
+  const [error, setError] = useState('');
+  const { queue } = data;
+  const apply = (operation, message) => {
+    commit(operation);
+    if (message) { notify(message); onClose(); }
+  };
+  const guarded = (operation, message) => { try { apply(operation, message); } catch (failure) { setError(failure.message); } };
+  const lastOne = message => queue.length === 1 ? message : '';
+  if (!queue.length) return null;
+  return (
+    <Sheet visible title={titles[step]} onClose={onClose} footer={<Button kind="plain" onPress={step === 'start' ? onClose : () => setStep('start')}>{step === 'start' ? 'Later' : 'Back'}</Button>}>
+      {step === 'start' && <Start queue={queue} onQuick={() => guarded(quickSettle, `${countText(queue.length)} sorted.`)} onChoose={() => setStep('split')} onOneByOne={() => setStep('single')} />}
+      {step === 'split' && <Split queue={queue} onSave={shares => apply(current => splitQueue(current, shares), `${countText(queue.length)} sorted.`)} />}
+      {step === 'single' && <OneByOne key={queue[0].id} item={queue[0]} left={queue.length} onSave={categoryId => guarded(current => settleOne(current, queue[0].id, categoryId), lastOne('All payments sorted.'))} onDiscard={() => guarded(current => discardOne(current, queue[0].id), lastOne('All payments sorted.'))} />}
+      {error !== '' && <Txt accessibilityRole="alert" color={theme.red}>{error}</Txt>}
+    </Sheet>
+  );
+}

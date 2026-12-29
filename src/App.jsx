@@ -38,6 +38,11 @@ function Shell({ data, commit, capture }) {
     return () => subscription.remove();
   }, [screen, isTab]);
 
+  // Every capture check creates a new object, so this also asks again when the app is reopened.
+  useEffect(() => {
+    if (data.queue.length) setSheet(current => current || { kind: 'review' });
+  }, [capture]);
+
   const inMonth = value => value.getMonth() === date.getMonth() && value.getFullYear() === date.getFullYear();
   const monthly = data.transactions.filter(item => inMonth(new Date(item.transaction_date))).sort((first, second) => second.transaction_date - first.transaction_date);
   const bucketOf = item => item.bucket_id || (categories.find(category => category.id === item.category_id)?.essential ? 'essentials' : 'fun');
@@ -83,7 +88,7 @@ function Shell({ data, commit, capture }) {
           })}
         </View>
       </View>
-      <Sheets sheet={sheet} data={data} commit={commit} onClose={() => setSheet(null)} />
+      <Sheets sheet={sheet} data={data} commit={commit} notify={setNotice} onClose={() => setSheet(null)} />
     </SafeAreaView>
   );
 }
