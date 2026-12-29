@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "trackit-recovered",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "android": { "package": "com.trackit.app.recovered" },
     "ios": { "bundleIdentifier": "com.trackit.app.recovered", "supportsTablet": true },

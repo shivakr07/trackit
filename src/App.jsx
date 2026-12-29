@@ -1,0 +1,124 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
+import { categories, monthSummary } from './domain.js';
+import { loadData, saveData } from './storage';
+import { ThemeContext, resolveTheme, useTheme } from './theme.js';
+import { IconButton, Txt, styles as shared } from './ui.jsx';
+import Sheets from './Sheets.jsx';
+import Home from './screens/Home.jsx';
+import Activity from './screens/Activity.jsx';
+import Insights from './screens/Insights.jsx';
+import Goals from './screens/Goals.jsx';
+import { More, Settings, Subscriptions, Wants } from './screens/More.jsx';
+
+const tabs = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['insights', 'Insights', 'bar-chart'], ['goals', 'Goals', 'flag'], ['more', 'More', 'grid']];
+const screens = {
+  home: ['Trackit', Home], activity: ['Activity', Activity], insights: ['Insights', Insights], goals: ['Goals', Goals], more: ['More', More],
+  wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], settings: ['Settings', Settings],
+};
+
+function Shell({ data, commit }) {
+  const theme = useTheme();
+  const [screen, setScreen] = useState('home');
+  const [date, setDate] = useState(new Date());
+  const [sheet, setSheet] = useState(null);
+  const [notice, setNotice] = useState('');
+  const scroll = useRef(null);
+  const isTab = tabs.some(([key]) => key === screen);
+  const go = next => { setScreen(next); setNotice(''); scroll.current?.scrollTo({ y: 0, animated: false }); };
+
+  useEffect(() => {
+    if (screen === 'home') return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => { go(isTab ? 'home' : 'more'); return true; });
+    return () => subscription.remove();
+  }, [screen, isTab]);
+
+  const inMonth = value => value.getMonth() === date.getMonth() && value.getFullYear() === date.getFullYear();
+  const monthly = data.transactions.filter(item => inMonth(new Date(item.transaction_date))).sort((first, second) => second.transaction_date - first.transaction_date);
+  const bucketOf = item => item.bucket_id || (categories.find(category => category.id === item.category_id)?.essential ? 'essentials' : 'fun');
+  const app = {
+    data, date, setDate, monthly, go, notify: setNotice,
+    summary: monthSummary(data.transactions, date),
+    open: (kind, values = {}) => setSheet({ kind, ...values }),
+    run: operation => { try { commit(operation); } catch (failure) { setNotice(failure.message); } },
+    spent: type => monthly.filter(item => item.type === 'debit' && bucketOf(item) === type).reduce((total, item) => total + Math.round(item.amount * 100), 0) / 100,
+    allocation: type => data.buckets.find(bucket => bucket.type === type && bucket.month === date.getMonth() + 1 && bucket.year === date.getFullYear())?.allocated_amount ?? 0,
+  };
+  const [title, Screen] = screens[screen];
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top', 'bottom']}>
+      <View style={styles.frame}>
+        <ScrollView ref={scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            {!isTab && <IconButton icon="chevron-back" label="Back" onPress={() => go('more')} />}
+            <View style={shared.grow}>
+              <Txt size="title" accessibilityRole="header">{title}</Txt>
+              {screen === 'home' && data.settings.displayName !== '' && <Txt color={theme.muted}>Hello, {data.settings.displayName}</Txt>}
+            </View>
+            {['home', 'activity'].includes(screen) && <IconButton icon="add" label="Add transaction" onPress={() => setSheet({ kind: 'transaction' })} />}
+          </View>
+          {notice !== '' && (
+            <View style={[styles.notice, { backgroundColor: theme.accentSoft }]}>
+              <Txt style={shared.grow}>{notice}</Txt>
+              <IconButton icon="close" label="Dismiss" onPress={() => setNotice('')} />
+            </View>
+          )}
+          <Screen app={app} />
+        </ScrollView>
+        <View style={[styles.tabBar, { backgroundColor: theme.background }]} accessibilityRole="tablist">
+          {tabs.map(([key, label, icon]) => {
+            const selected = key === screen || (key === 'more' && !isTab);
+            return (
+              <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => go(key)} style={styles.tab}>
+                <Ionicons name={selected ? icon : `${icon}-outline`} size={23} color={selected ? theme.accent : theme.muted} />
+                <Txt size="small" color={selected ? theme.accent : theme.muted} style={{ fontSize: 12, fontWeight: selected ? '700' : '500' }}>{label}</Txt>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <Sheets sheet={sheet} data={data} commit={commit} onClose={() => setSheet(null)} />
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
+  const deviceScheme = useColorScheme();
+  const [data, setData] = useState(null);
+  const [fatal, setFatal] = useState('');
+  useEffect(() => {
+    try { setData(loadData()); } catch (failure) { setFatal(`Can't read your saved data: ${failure.message}`); }
+  }, []);
+  const commit = operation => {
+    const next = operation(data);
+    saveData(next);
+    setData(next);
+  };
+  const theme = resolveTheme(data?.settings.theme, deviceScheme);
+  return (
+    <SafeAreaProvider>
+      <ThemeContext.Provider value={theme}>
+        <StatusBar style={theme.dark ? 'light' : 'dark'} />
+        {data ? <Shell data={data} commit={commit} /> : (
+          <View style={[styles.loading, { backgroundColor: theme.background }]}>
+            {fatal ? <Txt color={theme.red}>{fatal}</Txt> : <ActivityIndicator size="large" color={theme.accent} />}
+          </View>
+        )}
+      </ThemeContext.Provider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  content: { paddingHorizontal: 14, paddingBottom: 28 },
+  header: { minHeight: 116, paddingTop: 34, paddingBottom: 14, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  notice: { borderRadius: 22, paddingLeft: 18, paddingRight: 4, marginBottom: 14, flexDirection: 'row', alignItems: 'center' },
+  tabBar: { flexDirection: 'row', minHeight: 64, paddingHorizontal: 6 },
+  tab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+});

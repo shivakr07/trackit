@@ -18,7 +18,7 @@ export const bucketNames = {
 };
 export const cooldown = 48 * 60 * 60 * 1000;
 export const money = value => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', maximumFractionDigits: 2,
+  style: 'currency', currency: 'INR', minimumFractionDigits: Number.isInteger(Number(value) || 0) ? 0 : 2, maximumFractionDigits: 2,
 }).format(Number(value) || 0);
 export const generateId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
