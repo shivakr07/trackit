@@ -18,6 +18,7 @@ function Chevron() {
 }
 
 export function More({ app }) {
+  const theme = useTheme();
   const { data, go, open } = app;
   const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['settings', 'Settings', 'Theme, backup and app details', 'settings-outline']];
   return (
@@ -28,6 +29,7 @@ export function More({ app }) {
       <Card style={{ paddingVertical: 6, marginTop: 14 }}>
         {pages.map(([key, title, detail, icon], index) => <Row key={key} last={index === pages.length - 1} leading={<MenuIcon name={icon} />} title={title} detail={detail} trailing={<Chevron />} onPress={() => go(key)} label={title} />)}
       </Card>
+      <Txt size="small" color={theme.muted} accessibilityLabel="Made with love" style={{ textAlign: 'center', marginTop: 32 }}>Made with love ❤️</Txt>
     </>
   );
 }
