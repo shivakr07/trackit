@@ -1,0 +1,136 @@
+export const categories = [
+  ['cat-01', 'Food & Drinks', 'restaurant-outline', '#FF6B35', false],
+  ['cat-02', 'Groceries', 'cart-outline', '#4CAF50', true],
+  ['cat-03', 'Transport', 'car-outline', '#2196F3', false],
+  ['cat-04', 'Shopping', 'bag-outline', '#E91E63', false],
+  ['cat-05', 'Home & Bills', 'home-outline', '#795548', true],
+  ['cat-06', 'Phone & Internet', 'phone-portrait-outline', '#607D8B', true],
+  ['cat-07', 'Entertainment', 'film-outline', '#9C27B0', false],
+  ['cat-08', 'Health', 'medical-outline', '#F44336', true],
+  ['cat-09', 'Education', 'school-outline', '#3F51B5', false],
+  ['cat-10', 'Transfers', 'swap-horizontal-outline', '#FF9800', false],
+  ['cat-11', 'Income', 'wallet-outline', '#4CAF50', false],
+  ['cat-12', 'Other', 'ellipsis-horizontal-outline', '#6B7280', false],
+].map(([id, name, icon, color, essential]) => ({ id, name, icon, color, essential }));
+
+export const bucketNames = {
+  essentials: 'Bills & Essentials', fun: 'Spend Freely', goals: 'Goals', savings: 'Future Me',
+};
+export const cooldown = 48 * 60 * 60 * 1000;
+export const money = value => new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 2,
+}).format(Number(value) || 0);
+export const generateId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+export function positiveAmount(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') throw new Error('Enter a valid amount.');
+  const text = String(value).trim().replaceAll(',', '');
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) throw new Error('Use a positive amount with at most two decimal places.');
+  const amount = Number(text);
+  if (!Number.isFinite(amount) || amount <= 0 || amount >= 100000000) throw new Error('Enter an amount between 0 and 100,000,000.');
+  return amount;
+}
+
+export function monthSummary(transactions, date = new Date()) {
+  const start = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
+  const end = new Date(date.getFullYear(), date.getMonth() + 1, 1).getTime();
+  const selected = transactions.filter(item => item.transaction_date >= start && item.transaction_date < end);
+  let income = 0;
+  let spending = 0;
+  const groups = {};
+  for (const item of selected) {
+    const cents = Math.round(item.amount * 100);
+    if (item.type === 'credit') income += cents;
+    else {
+      spending += cents;
+      const category = item.category_name || 'Other';
+      groups[category] = (groups[category] || 0) + cents;
+    }
+  }
+  return {
+    income: income / 100, spending: spending / 100, saved: (income - spending) / 100,
+    count: selected.length,
+    byCategory: Object.entries(groups).map(([name, amount]) => ({ name, amount: amount / 100 })).sort((first, second) => second.amount - first.amount),
+  };
+}
+
+export function guessCategory(merchant, type) {
+  if (type === 'credit') return categories.find(category => category.name === 'Income');
+  const rules = [
+    [/swiggy|zomato|restaurant|cafe|food/i, 'Food & Drinks'],
+    [/grocery|grocer|bigbasket|blinkit|zepto|dmart/i, 'Groceries'],
+    [/uber|ola|metro|petrol|fuel|rail/i, 'Transport'],
+    [/amazon|flipkart|myntra|shopping/i, 'Shopping'],
+    [/netflix|spotify|hotstar|cinema/i, 'Entertainment'],
+    [/airtel|jio|vodafone|internet/i, 'Phone & Internet'],
+    [/hospital|pharmacy|medical/i, 'Health'],
+    [/rent|electricity|water bill|gas bill/i, 'Home & Bills'],
+  ];
+  const name = rules.find(([pattern]) => pattern.test(merchant || ''))?.[1] || 'Other';
+  return categories.find(category => category.name === name);
+}
+
+export function createTransaction({ amount, type, merchant, categoryId, paymentMode = 'manual', date = Date.now(), smsHash = null }) {
+  if (!['debit', 'credit'].includes(type)) throw new Error('Choose expense or income.');
+  const category = categories.find(item => item.id === categoryId) || guessCategory(merchant, type);
+  const timestamp = Number(date);
+  if (!Number.isFinite(timestamp) || Number.isNaN(new Date(timestamp).getTime())) throw new Error('Invalid transaction date.');
+  return {
+    id: generateId(), amount: positiveAmount(amount), type, merchant_name: merchant?.trim() || 'Manual transaction',
+    category_id: category.id, category_name: category.name, category_icon: category.icon,
+    payment_mode: paymentMode, bucket_id: type === 'debit' ? (category.essential ? 'essentials' : 'fun') : null,
+    transaction_date: timestamp, sms_hash: smsHash, synced: 0,
+  };
+}
+
+export function parseSms(text, date = Date.now()) {
+  const normalized = String(text).replace(/\s+/g, ' ').trim();
+  if (!normalized || /\b(otp|verification code|one.time password|failed|declined|unsuccessful|cashback offer)\b/i.test(normalized)) return null;
+  const type = /credited|received|refund|deposited/i.test(normalized) ? 'credit'
+    : /debited|spent|paid|withdrawn|sent|purchase/i.test(normalized) ? 'debit' : null;
+  if (!type) return null;
+  const withoutBalance = normalized.replace(/(?:avl\.?|available|closing|remaining|total)?\s*(?:bal(?:ance)?)[\s.:]*(?:rs\.?|inr|\u20b9)?\s*[\d,]+(?:\.\d+)?/gi, '');
+  const match = withoutBalance.match(/(?:rs\.?|inr|\u20b9)\s*([\d,]+(?:\.\d{1,2})?)/i)
+    || withoutBalance.match(/(?:amount|amt)[\s.:]*([\d,]+(?:\.\d{1,2})?)/i);
+  if (!match) return null;
+  const merchant = normalized.match(/(?:\bat\b|\bto\b|\bfrom\b)\s+([a-z][a-z0-9@ ._-]*?)(?=\s+(?:on|via|using|ref|upi|avl|bal)|[.;]|$)/i)?.[1]?.trim() || 'Bank transaction';
+  let hash = 2166136261;
+  for (const character of normalized) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  try {
+    return createTransaction({ amount: match[1], type, merchant, date, paymentMode: /upi/i.test(normalized) ? 'UPI' : /card/i.test(normalized) ? 'Card' : 'Bank', smsHash: `sms-${(hash >>> 0).toString(16)}` });
+  } catch {
+    return null;
+  }
+}
+
+export function validateBackup(value) {
+  if (!value || value.format !== 'trackit-recovered-v1' || !Array.isArray(value.transactions) || !Array.isArray(value.goals) || !Array.isArray(value.deposits) || !Array.isArray(value.wants) || !value.settings || typeof value.settings !== 'object') throw new Error('Not a Trackit recovery backup.');
+  const settings = value.settings;
+  const allocationValues = Object.keys(bucketNames).map(key => settings.allocations?.[key]);
+  if (typeof settings.displayName !== 'string' || typeof settings.onboardingDone !== 'boolean' || !Number.isFinite(settings.monthlyIncome) || settings.monthlyIncome < 0 || allocationValues.some(amount => !Number.isFinite(amount) || amount < 0 || amount > 100) || Math.abs(allocationValues.reduce((total, amount) => total + amount, 0) - 100) > 0.001) throw new Error('Invalid settings in backup.');
+  const ids = new Set();
+  for (const item of value.transactions) {
+    positiveAmount(item.amount);
+    if (typeof item.id !== 'string' || !item.id || ids.has(item.id) || !['credit', 'debit'].includes(item.type) || !Number.isFinite(item.transaction_date)) throw new Error('Invalid transaction in backup.');
+    if (typeof item.merchant_name !== 'string' || typeof item.category_name !== 'string' || typeof item.payment_mode !== 'string') throw new Error('Invalid transaction labels in backup.');
+    ids.add(item.id);
+  }
+  for (const goal of value.goals) {
+    positiveAmount(goal.target_amount);
+    if (!goal.id || !goal.name || !Number.isFinite(goal.saved_amount) || goal.saved_amount < 0 || !['active', 'paused', 'achieved', 'cancelled'].includes(goal.status)) throw new Error('Invalid goal in backup.');
+  }
+  for (const deposit of value.deposits) {
+    positiveAmount(deposit.amount);
+    if (!value.goals.some(goal => goal.id === deposit.goal_id) || !Number.isFinite(deposit.deposited_at)) throw new Error('Invalid goal deposit in backup.');
+  }
+  for (const want of value.wants) {
+    positiveAmount(want.amount);
+    if (!want.id || !want.name || !Number.isFinite(want.created_at) || !['waiting', 'bought', 'skipped'].includes(want.status)) throw new Error('Invalid want-list item in backup.');
+    if (typeof want.reason !== 'string') throw new Error('Invalid want-list reason in backup.');
+  }
+  if (!Array.isArray(value.buckets)) throw new Error('Invalid buckets in backup.');
+  for (const bucket of value.buckets) {
+    if (!bucketNames[bucket.type] || !Number.isFinite(bucket.allocated_amount) || bucket.allocated_amount < 0 || !Number.isInteger(bucket.month) || bucket.month < 1 || bucket.month > 12 || !Number.isInteger(bucket.year)) throw new Error('Invalid bucket in backup.');
+  }
+  return value;
+}
