@@ -32,8 +32,6 @@ export function savePlan(data, form, now = new Date()) {
   return { ...data, settings, buckets };
 }
 
-export const dayKey = date => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-
 export function dailyAllowance(data, now = new Date()) {
   const plan = planAmounts(data);
   if (!plan.salary) return null;
@@ -55,6 +53,25 @@ export function dailyAllowance(data, now = new Date()) {
   };
 }
 
-const cheers = ['Enjoy your day!', 'You\'re doing great!', 'Your savings are set aside. Enjoy the rest!', 'A little treat is fine today!', 'Nice work staying on plan!'];
-export const cheerFor = date => cheers[date.getDate() % cheers.length];
-export const markDaily = (data, now = new Date()) => ({ ...data, settings: { ...data.settings, lastDaily: dayKey(now) } });
+// Compares spending with an even pace through the month: 1 is well under, 5 is well over.
+export function spendingLevel(daily, now = new Date()) {
+  const free = daily.salary - daily.saving - daily.bills;
+  const spent = daily.spentBefore + daily.spentToday;
+  if (spent > free) return 5;
+  if (!spent) return 1;
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  // Counts at least three days so one early purchase doesn't look like overspending.
+  const pace = spent / (free * Math.max(3, now.getDate()) / days);
+  const limits = [0.5, 0.8, 1, 1.25];
+  const index = limits.findIndex(limit => pace <= limit);
+  return index < 0 ? 5 : index + 1;
+}
+
+const messages = {
+  1: ['Wow, you\'ve hardly spent anything! Treat yourself to something small.', 'Superb control this month. Your savings are smiling!', 'You\'re way under your plan. Enjoy your day!'],
+  2: ['Great going! You\'re spending less than planned.', 'Nice work. You have room for something fun.', 'You\'re comfortably on track. Keep it up!'],
+  3: ['Right on plan. Well done!', 'Good balance so far. Stay with it!', 'You\'re on pace. A steady day keeps it that way.'],
+  4: ['You\'re a little ahead of your plan. An easy day will fix it.', 'Spending is slightly high. Maybe skip one extra today?', 'Almost on track. A small saving today helps.'],
+  5: ['Spending is high this month. Let\'s keep today to essentials.', 'Time for a low-spend day. You can turn this around!', 'You\'re well ahead of your plan. Every rupee saved today helps.'],
+};
+export const messageFor = (level, now = new Date()) => messages[level][now.getDate() % messages[level].length];

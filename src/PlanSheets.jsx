@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { money } from './domain.js';
-import { cheerFor, dailyAllowance, planAmounts, savePlan } from './plan.js';
+import { dailyAllowance, messageFor, planAmounts, savePlan, spendingLevel } from './plan.js';
 import { useTheme } from './theme.js';
 import { Button, Field, IconButton, Row, Sheet, Txt, styles } from './ui.jsx';
 
@@ -52,7 +52,8 @@ export function DailySheet({ data, onClose }) {
   return (
     <Sheet visible title={good ? 'Free to spend today' : 'Take it easy today'} onClose={onClose} footer={<Button onPress={onClose}>{good ? 'Great' : 'Got it'}</Button>}>
       <Txt size="display" color={good ? theme.green : theme.ink} adjustsFontSizeToFit numberOfLines={1}>{money(daily.left)}</Txt>
-      <Txt style={{ marginBottom: 14 }}>{good ? cheerFor(now) : daily.short > 0 ? `You're ${money(daily.short)} over this month's plan. Spending less now protects your savings.` : 'You\'ve used today\'s amount. A new one is ready tomorrow.'}</Txt>
+      <Txt style={{ marginBottom: 14 }}>{messageFor(spendingLevel(daily, now), now)}</Txt>
+      {daily.short > 0 && <Txt color={theme.red} style={{ marginBottom: 14 }}>You're {money(daily.short)} over this month's plan.</Txt>}
       {data.queue.length > 0 && <Txt size="small" color={theme.muted} style={{ marginBottom: 10 }}>Payments you haven't sorted aren't counted yet.</Txt>}
       <Row title="Salary" trailing={money(daily.salary)} />
       <Row title="Set aside for savings" trailing={`-${money(daily.saving)}`} />

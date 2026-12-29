@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import paymentListener from '../modules/payment-listener';
 import { monthSummary } from './domain.js';
-import { bucketOf, dailyAllowance, dayKey, markDaily, planAmounts } from './plan.js';
+import { bucketOf, dailyAllowance, planAmounts } from './plan.js';
 import { ingest } from './queue.js';
 import { loadData, saveData } from './storage';
 import { loadAi, saveAi } from './aiStore';
@@ -46,13 +46,16 @@ function Shell({ data, commit, capture }) {
 
   // Every capture check creates a new object, so this also asks again when the app is reopened.
   const reviewed = useRef(null);
+  const greeted = useRef(0);
   useEffect(() => {
-    if (sheet) return;
-    if (data.queue.length && reviewed.current !== capture) {
+    if (sheet || !capture.checked) return;
+    if (data.queue.length) {
+      if (reviewed.current === capture) return;
       reviewed.current = capture;
+      greeted.current = capture.visit;
       setSheet({ kind: 'review' });
-    } else if (data.settings.monthlyIncome > 0 && data.settings.lastDaily !== dayKey(new Date())) {
-      try { commit(current => markDaily(current)); } catch (failure) { setNotice(failure.message); }
+    } else if (data.settings.monthlyIncome > 0 && greeted.current !== capture.visit) {
+      greeted.current = capture.visit;
       setSheet({ kind: 'daily' });
     }
   }, [capture, sheet]);
@@ -108,11 +111,13 @@ function Shell({ data, commit, capture }) {
   );
 }
 
+const newVisitAfter = 30 * 60 * 1000;
+
 export default function App() {
   const deviceScheme = useColorScheme();
   const [data, setData] = useState(null);
   const [fatal, setFatal] = useState('');
-  const [capture, setCapture] = useState({ supported: paymentListener !== null, enabled: false, error: '' });
+  const [capture, setCapture] = useState({ supported: paymentListener !== null, enabled: false, error: '', checked: paymentListener === null, visit: 1 });
   const latest = useRef(null);
   const commit = operation => {
     const next = operation(latest.current);
@@ -123,6 +128,8 @@ export default function App() {
   useEffect(() => {
     try { latest.current = loadData(); setData(latest.current); } catch (failure) { setFatal(`Can't read your saved data: ${failure.message}`); return undefined; }
     if (!paymentListener) return undefined;
+    let visit = 1;
+    let leftAt = 0;
     const collect = async () => {
       try {
         const enabled = paymentListener.isEnabled();
@@ -131,13 +138,19 @@ export default function App() {
           commit(current => ingest(current, waiting));
           await paymentListener.consume(waiting.map(item => item.id));
         }
-        setCapture({ supported: true, enabled, error: '' });
+        setCapture({ supported: true, enabled, error: '', checked: true, visit });
       } catch (failure) {
-        setCapture(previous => ({ ...previous, error: `Couldn't load new payments: ${failure.message}` }));
+        setCapture(previous => ({ ...previous, error: `Couldn't load new payments: ${failure.message}`, checked: true, visit }));
       }
     };
     collect();
-    const subscription = AppState.addEventListener('change', state => { if (state === 'active') collect(); });
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background') leftAt = Date.now();
+      if (state !== 'active') return;
+      if (leftAt && Date.now() - leftAt >= newVisitAfter) visit += 1;
+      leftAt = 0;
+      collect();
+    });
     return () => subscription.remove();
   }, []);
   const theme = resolveTheme(data?.settings.theme, deviceScheme);

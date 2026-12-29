@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTransaction, validateBackup } from './domain.js';
 import { emptyData } from './persistence.js';
-import { dailyAllowance, planAmounts, savePlan } from './plan.js';
+import { dailyAllowance, messageFor, planAmounts, savePlan, spendingLevel } from './plan.js';
 
 const now = new Date(2026, 11, 22, 10);
 const form = { displayName: 'Shiva', salary: '50000', bills: '20000', savings: [{ name: 'Watch', amount: '10000' }, { name: '', amount: '' }] };
@@ -23,6 +23,19 @@ test('overspending gives zero and reports the shortfall', () => {
   const data = { ...savePlan(emptyData(), form, now), transactions: [spend(21000, 'cat-04', 5)] };
   const result = dailyAllowance(data, now);
   assert.deepEqual([result.allowance, result.left, result.short], [0, 0, 1000]);
+});
+
+test('five spending levels follow the pace of the month', () => {
+  const plan = savePlan(emptyData(), form, now);
+  const levelFor = (amount, date = now) => spendingLevel(dailyAllowance({ ...plan, transactions: amount ? [spend(amount, 'cat-04', 1)] : [] }, date), date);
+  assert.deepEqual([0, 7000, 11000, 14000, 17000, 19000, 21000].map(amount => levelFor(amount)), [1, 1, 2, 3, 4, 5, 5]);
+  assert.equal(levelFor(900, new Date(2026, 11, 1, 20)), 1);
+});
+
+test('every level has a message and none reveals the level', () => {
+  for (let level = 1; level <= 5; level += 1) {
+    for (let day = 1; day <= 31; day += 1) assert.doesNotMatch(messageFor(level, new Date(2026, 11, day)), /level|\d/i);
+  }
 });
 
 test('active goal savings are set aside and an impossible plan is rejected', () => {
