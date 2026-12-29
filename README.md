@@ -11,23 +11,30 @@ npm ci
 npm start
 ```
 
-Use `npm run web` for the browser preview. For Android, use an Expo Go version compatible with SDK 54 or create an APK with the preview profile below. A current Expo Go release may no longer support SDK 54.
+Use `npm run web` for the browser preview. Automatic payment capture uses a custom Android module, so it works only in an installed APK, not in the browser or Expo Go.
 
 ```sh
 npx eas-cli build --platform android --profile preview
 ```
 
-The APK build requires your Expo login, EAS project setup, and signing configuration. It is a cloud operation subject to Expo's build limits. No cloud build or deployment was performed during recovery.
+The APK build requires your Expo login, EAS project setup, and signing configuration. It is a cloud operation subject to Expo's build limits.
 
 The Android package is `com.trackit.app.recovered`, deliberately separate from the original `com.trackit.app`. The two apps can coexist; the reconstruction does not automatically read the original app's private database.
+
+## Features
+
+- Payment capture: `modules/payment-listener` reads payment app and bank message notifications after the user allows notification access. Matching alerts wait in a queue on the phone.
+- Sorting: quick settle, split the total equally or by percent, or sort one by one.
+- Group expenses: spending counts only the user's share; Group spend shows the full bill.
+- Daily amount: (salary - savings - bills - other spending before today) / days left, shown once a day.
+- AI insights: Gemini, ChatGPT, Groq or another OpenAI-compatible service, using the user's own key. Data is sent only when the user asks something.
+- Goals, a 48-hour want list, repeating payments, backups, and light, dark or device theme.
 
 ## Recovery Status
 
 - Recovered directly: original SQLite schema, app identity/version/SDK evidence, route and function names, category names/icons/colors, bucket names, and decoded behavior references.
-- Reconstructed and working locally: manual transactions, category editing/deletion, SMS-text import with duplicate detection, monthly totals, bucket setup, goals/deposits/pause/resume, a 48-hour want list, backup export/import, and navigation.
-- Partial replacements: recurring-payment estimates, achievement counters, and a savings overview. These are not full restorations of the original subscriptions, investments, or achievement implementations.
-- The budget assistant is deterministic local Q&A, not the original Groq AI service. It sends no financial data to a server.
-- Not recovered: automatic SMS inbox access, Android notification-listener bridges, voice recording/transcription, original cloud backend, AI tools/actions, exact component source/layouts, TypeScript types, comments, source maps, and signing credentials.
+- Rebuilt rather than recovered: every screen, the notification listener and the AI feature.
+- Not recovered: SMS inbox access, voice recording/transcription, the original cloud backend, exact component source, TypeScript types, comments, source maps, and signing credentials.
 
 The APK contains compiled Hermes bytecode, not the original JavaScript/TypeScript project. Decompiled pseudocode is supporting evidence, not executable original source. Recovery tools and raw evidence are intentionally outside this clean app folder.
 
@@ -46,4 +53,4 @@ npm test
 npm run check
 ```
 
-Tests cover amount validation, month boundaries, cent-accurate totals, SMS parsing, backup validation, and SQLite transactions/rollback. Browser workflows were checked at 390px and 1440px widths. Native device installation has not been tested.
+Tests cover amounts, month boundaries, message reading, duplicate alerts, sorting and splits, group shares, the daily amount, AI data sharing, backups, and SQLite rollback. Payment capture has not been tested on a phone yet.
