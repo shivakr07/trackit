@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+import paymentListener from '../modules/payment-listener';
 import { categories, monthSummary } from './domain.js';
+import { ingest } from './queue.js';
 import { loadData, saveData } from './storage';
 import { ThemeContext, resolveTheme, useTheme } from './theme.js';
 import { IconButton, Txt, styles as shared } from './ui.jsx';
@@ -20,7 +22,7 @@ const screens = {
   wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], settings: ['Settings', Settings],
 };
 
-function Shell({ data, commit }) {
+function Shell({ data, commit, capture }) {
   const theme = useTheme();
   const [screen, setScreen] = useState('home');
   const [date, setDate] = useState(new Date());
@@ -40,7 +42,7 @@ function Shell({ data, commit }) {
   const monthly = data.transactions.filter(item => inMonth(new Date(item.transaction_date))).sort((first, second) => second.transaction_date - first.transaction_date);
   const bucketOf = item => item.bucket_id || (categories.find(category => category.id === item.category_id)?.essential ? 'essentials' : 'fun');
   const app = {
-    data, date, setDate, monthly, go, notify: setNotice,
+    data, date, setDate, monthly, go, capture, notify: setNotice,
     summary: monthSummary(data.transactions, date),
     open: (kind, values = {}) => setSheet({ kind, ...values }),
     run: operation => { try { commit(operation); } catch (failure) { setNotice(failure.message); } },
@@ -90,20 +92,40 @@ export default function App() {
   const deviceScheme = useColorScheme();
   const [data, setData] = useState(null);
   const [fatal, setFatal] = useState('');
-  useEffect(() => {
-    try { setData(loadData()); } catch (failure) { setFatal(`Can't read your saved data: ${failure.message}`); }
-  }, []);
+  const [capture, setCapture] = useState({ supported: paymentListener !== null, enabled: false, error: '' });
+  const latest = useRef(null);
   const commit = operation => {
-    const next = operation(data);
+    const next = operation(latest.current);
     saveData(next);
+    latest.current = next;
     setData(next);
   };
+  useEffect(() => {
+    try { latest.current = loadData(); setData(latest.current); } catch (failure) { setFatal(`Can't read your saved data: ${failure.message}`); return undefined; }
+    if (!paymentListener) return undefined;
+    const collect = async () => {
+      try {
+        const enabled = paymentListener.isEnabled();
+        const waiting = await paymentListener.getWaiting();
+        if (waiting.length) {
+          commit(current => ingest(current, waiting));
+          await paymentListener.consume(waiting.map(item => item.id));
+        }
+        setCapture({ supported: true, enabled, error: '' });
+      } catch (failure) {
+        setCapture(previous => ({ ...previous, error: `Couldn't load new payments: ${failure.message}` }));
+      }
+    };
+    collect();
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') collect(); });
+    return () => subscription.remove();
+  }, []);
   const theme = resolveTheme(data?.settings.theme, deviceScheme);
   return (
     <SafeAreaProvider>
       <ThemeContext.Provider value={theme}>
         <StatusBar style={theme.dark ? 'light' : 'dark'} />
-        {data ? <Shell data={data} commit={commit} /> : (
+        {data ? <Shell data={data} commit={commit} capture={capture} /> : (
           <View style={[styles.loading, { backgroundColor: theme.background }]}>
             {fatal ? <Txt color={theme.red}>{fatal}</Txt> : <ActivityIndicator size="large" color={theme.accent} />}
           </View>

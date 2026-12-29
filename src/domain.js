@@ -1,3 +1,5 @@
+import { readPayment } from './messages.js';
+
 export const categories = [
   ['cat-01', 'Food & Drinks', 'restaurant-outline', '#FF6B35', false],
   ['cat-02', 'Groceries', 'cart-outline', '#4CAF50', true],
@@ -85,22 +87,11 @@ export function createTransaction({ amount, type, merchant, categoryId, paymentM
 
 export function parseSms(text, date = Date.now()) {
   const normalized = String(text).replace(/\s+/g, ' ').trim();
-  if (!normalized || /\b(otp|verification code|one.time password|failed|declined|unsuccessful|cashback offer)\b/i.test(normalized)) return null;
-  const type = /credited|received|refund|deposited/i.test(normalized) ? 'credit'
-    : /debited|spent|paid|withdrawn|sent|purchase/i.test(normalized) ? 'debit' : null;
-  if (!type) return null;
-  const withoutBalance = normalized.replace(/(?:avl\.?|available|closing|remaining|total)?\s*(?:bal(?:ance)?)[\s.:]*(?:rs\.?|inr|\u20b9)?\s*[\d,]+(?:\.\d+)?/gi, '');
-  const match = withoutBalance.match(/(?:rs\.?|inr|\u20b9)\s*([\d,]+(?:\.\d{1,2})?)/i)
-    || withoutBalance.match(/(?:amount|amt)[\s.:]*([\d,]+(?:\.\d{1,2})?)/i);
-  if (!match) return null;
-  const merchant = normalized.match(/(?:\bat\b|\bto\b|\bfrom\b)\s+([a-z][a-z0-9@ ._-]*?)(?=\s+(?:on|via|using|ref|upi|avl|bal)|[.;]|$)/i)?.[1]?.trim() || 'Bank transaction';
+  const payment = readPayment(normalized);
+  if (!payment) return null;
   let hash = 2166136261;
   for (const character of normalized) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
-  try {
-    return createTransaction({ amount: match[1], type, merchant, date, paymentMode: /upi/i.test(normalized) ? 'UPI' : /card/i.test(normalized) ? 'Card' : 'Bank', smsHash: `sms-${(hash >>> 0).toString(16)}` });
-  } catch {
-    return null;
-  }
+  return createTransaction({ ...payment, merchant: payment.merchant || 'Bank transaction', date, smsHash: `sms-${(hash >>> 0).toString(16)}` });
 }
 
 export function validateBackup(value) {
@@ -129,6 +120,13 @@ export function validateBackup(value) {
     if (typeof want.reason !== 'string') throw new Error('Invalid want-list reason in backup.');
   }
   if (!Array.isArray(value.buckets)) throw new Error('Invalid buckets in backup.');
+  for (const item of value.queue ?? []) {
+    positiveAmount(item.amount);
+    if (!item.id || !['credit', 'debit'].includes(item.type) || !Number.isFinite(item.date) || !categories.some(category => category.id === item.categoryId)) throw new Error('Invalid waiting payment in backup.');
+  }
+  for (const item of value.seen ?? []) {
+    if (!item.id || !Number.isFinite(item.date) || !Array.isArray(item.sources) || !Array.isArray(item.captureIds)) throw new Error('Invalid payment history in backup.');
+  }
   for (const bucket of value.buckets) {
     if (!bucketNames[bucket.type] || !Number.isFinite(bucket.allocated_amount) || bucket.allocated_amount < 0 || !Number.isInteger(bucket.month) || bucket.month < 1 || bucket.month > 12 || !Number.isInteger(bucket.year)) throw new Error('Invalid bucket in backup.');
   }

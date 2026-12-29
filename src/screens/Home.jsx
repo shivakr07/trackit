@@ -3,13 +3,14 @@ import { View } from 'react-native';
 import { bucketNames, money } from '../domain.js';
 import { useTheme } from '../theme.js';
 import { Button, Card, IconButton, Progress, Section, Txt, styles } from '../ui.jsx';
-import { MonthPicker, TransactionList } from './shared.jsx';
+import { CaptureCard, MonthPicker, TransactionList } from './shared.jsx';
 
 export default function Home({ app }) {
   const theme = useTheme();
   const { data, summary, monthly, date, setDate, open, go, allocation, spent } = app;
   return (
     <>
+      <CaptureCard capture={app.capture} />
       {!data.settings.onboardingDone && (
         <Card style={{ gap: 14, marginBottom: 14 }}>
           <Txt size="heading">Set up your month</Txt>

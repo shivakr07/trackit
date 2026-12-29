@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { validateBackup } from './domain.js';
+import { readSaved } from './persistence.js';
 
 export async function exportBackup(data) {
   const text = JSON.stringify(data, null, 2);
@@ -29,5 +29,5 @@ export async function pickBackup() {
   if (result.canceled) return null;
   const { uri } = result.assets[0];
   const text = Platform.OS === 'web' ? await (await fetch(uri)).text() : await FileSystem.readAsStringAsync(uri);
-  return validateBackup(JSON.parse(text));
+  return readSaved(JSON.parse(text));
 }
