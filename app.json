@@ -2,14 +2,14 @@
   "expo": {
     "name": "Trackit",
     "slug": "trackit-recovered",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "scheme": "trackit-recovered",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "android": {
       "package": "com.trackit.app.recovered",
-      "versionCode": 2
+      "versionCode": 3
     },
     "ios": {
       "bundleIdentifier": "com.trackit.app.recovered",
@@ -23,7 +23,8 @@
       "expo-sqlite",
       "expo-document-picker",
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {

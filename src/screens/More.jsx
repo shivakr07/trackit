@@ -59,7 +59,7 @@ export function Settings({ app }) {
       </Section>
       <Section title="About">
         <Card style={{ paddingVertical: 6 }}>
-          <Row title="Version" trailing="1.1.0" />
+          <Row title="Version" trailing="1.2.0" />
           <Row last title="Your data" detail={Platform.OS === 'web' ? 'Stored in this browser' : 'Stored on this phone'} />
         </Card>
       </Section>

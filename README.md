@@ -27,7 +27,7 @@ The Android package is `com.trackit.app.recovered`, deliberately separate from t
 - Sorting: quick settle, split the total equally or by percent, or sort one by one.
 - Group expenses: spending counts only the user's share; Group spend shows the full bill.
 - Daily amount: (salary - savings - bills - other spending before today) / days left. It appears when the app is opened with nothing to sort, with a message based on how fast the month's money is being spent.
-- AI insights: opens the user's own ChatGPT or another AI app with a spending summary and question. No API key is needed, and nothing is shared until the user asks.
+- AI insights: copies a spending summary and question, then opens ChatGPT or Gemini in a secure browser tab over the app. The user signs in with their own account, pastes and sends. Free accounts work, and no API key is needed.
 - Goals, a 48-hour want list, repeating payments, backups, and light, dark or device theme.
 
 ## Recovery Status
