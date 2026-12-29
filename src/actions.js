@@ -1,4 +1,4 @@
-import { bucketNames, categories, cooldown, createTransaction, generateId, parseSms, positiveAmount } from './domain.js';
+import { categories, cooldown, createTransaction, generateId, parseSms, positiveAmount } from './domain.js';
 import { withGroup } from './group.js';
 
 const requireText = (value, message) => {
@@ -67,20 +67,6 @@ export function finishWant(data, id, status, now = Date.now()) {
   if (status === 'bought' && now < want.created_at + cooldown) throw new Error('The 48-hour timer has not finished.');
   const next = status === 'bought' ? addTransaction(data, { amount: want.amount, type: 'debit', merchant: want.name, categoryId: 'cat-04' }) : data;
   return { ...next, wants: next.wants.map(item => item.id === id ? { ...item, status } : item) };
-}
-
-export function saveProfile(data, form, now = new Date()) {
-  const monthlyIncome = form.monthlyIncome ? positiveAmount(form.monthlyIncome) : 0;
-  const allocations = Object.fromEntries(Object.keys(bucketNames).map(key => [key, Number(form[key])]));
-  const percentages = Object.values(allocations);
-  if (percentages.some(value => !Number.isFinite(value) || value < 0 || value > 100) || Math.abs(percentages.reduce((total, value) => total + value, 0) - 100) > 0.001) throw new Error('Bucket percentages must add up to 100%.');
-  const month = now.getMonth() + 1;
-  const year = now.getFullYear();
-  const buckets = data.buckets.filter(bucket => bucket.month !== month || bucket.year !== year);
-  for (const [type, percent] of Object.entries(allocations)) {
-    buckets.push({ id: generateId(), name: bucketNames[type], type, allocated_amount: Math.round(monthlyIncome * percent) / 100, spent_amount: 0, month, year });
-  }
-  return { ...data, buckets, settings: { ...data.settings, displayName: String(form.displayName ?? '').trim() || 'Friend', monthlyIncome, allocations, onboardingDone: true } };
 }
 
 export const setTheme = (data, theme) => ({ ...data, settings: { ...data.settings, theme } });

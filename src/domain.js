@@ -99,6 +99,8 @@ export function validateBackup(value) {
   const settings = value.settings;
   const allocationValues = Object.keys(bucketNames).map(key => settings.allocations?.[key]);
   if (typeof settings.displayName !== 'string' || typeof settings.onboardingDone !== 'boolean' || !Number.isFinite(settings.monthlyIncome) || settings.monthlyIncome < 0 || allocationValues.some(amount => !Number.isFinite(amount) || amount < 0 || amount > 100) || Math.abs(allocationValues.reduce((total, amount) => total + amount, 0) - 100) > 0.001) throw new Error('Invalid settings in backup.');
+  if (settings.bills !== undefined && !(Number.isFinite(settings.bills) && settings.bills >= 0)) throw new Error('Invalid bills in backup.');
+  if (settings.savings !== undefined && !(Array.isArray(settings.savings) && settings.savings.every(item => typeof item?.name === 'string' && Number.isFinite(item.amount) && item.amount > 0))) throw new Error('Invalid savings in backup.');
   const ids = new Set();
   for (const item of value.transactions) {
     positiveAmount(item.amount);

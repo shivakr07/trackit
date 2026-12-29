@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { addGoal, addTransaction, addWant, changeCategory, depositToGoal, importMessage, removeTransaction, saveProfile } from './actions.js';
-import { bucketNames, money } from './domain.js';
+import { addGoal, addTransaction, addWant, changeCategory, depositToGoal, importMessage, removeTransaction } from './actions.js';
+import { money } from './domain.js';
 import { fullAmount, groupOf } from './group.js';
 import { useTheme } from './theme.js';
 import { Button, Field, Segmented, Sheet, Txt } from './ui.jsx';
 import CategoryPicker from './CategoryPicker.jsx';
 import ReviewSheet from './ReviewSheet.jsx';
+import { DailySheet, PlanSheet } from './PlanSheets.jsx';
 
 function FormSheet({ title, action, kind, onClose, onSubmit, children }) {
   const theme = useTheme();
@@ -103,21 +104,6 @@ function MessageSheet({ commit, onClose }) {
   );
 }
 
-function ProfileSheet({ data, commit, onClose }) {
-  const theme = useTheme();
-  const { displayName, monthlyIncome, allocations } = data.settings;
-  const [form, field] = useForm({ displayName, monthlyIncome: monthlyIncome ? String(monthlyIncome) : '', ...allocations });
-  const total = Object.keys(bucketNames).reduce((sum, key) => sum + (Number(form[key]) || 0), 0);
-  return (
-    <FormSheet title="Your month" action="Save" onClose={onClose} onSubmit={() => commit(current => saveProfile(current, form))}>
-      <Field label="Your name" value={form.displayName} onChangeText={field('displayName')} />
-      <Field label="Monthly salary" numeric value={form.monthlyIncome} onChangeText={field('monthlyIncome')} placeholder="₹0" />
-      {Object.entries(bucketNames).map(([key, label]) => <Field key={key} label={`${label} (%)`} numeric value={form[key]} onChangeText={field(key)} />)}
-      <Txt color={total === 100 ? theme.green : theme.red} style={{ marginBottom: 12 }}>Total: {total}% of 100%</Txt>
-    </FormSheet>
-  );
-}
-
 function RestoreSheet({ backup, commit, onClose }) {
   return (
     <FormSheet title="Restore this backup?" action="Replace my data" kind="danger" onClose={onClose} onSubmit={() => commit(() => backup)}>
@@ -126,7 +112,7 @@ function RestoreSheet({ backup, commit, onClose }) {
   );
 }
 
-const sheets = { review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: ProfileSheet, restore: RestoreSheet };
+const sheets = { review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: PlanSheet, daily: DailySheet, restore: RestoreSheet };
 
 export default function Sheets({ sheet, ...rest }) {
   if (!sheet) return null;

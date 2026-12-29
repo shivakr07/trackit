@@ -4,7 +4,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import paymentListener from '../modules/payment-listener';
-import { categories, monthSummary } from './domain.js';
+import { monthSummary } from './domain.js';
+import { bucketOf, dailyAllowance, dayKey, markDaily, planAmounts } from './plan.js';
 import { ingest } from './queue.js';
 import { loadData, saveData } from './storage';
 import { ThemeContext, resolveTheme, useTheme } from './theme.js';
@@ -40,20 +41,29 @@ function Shell({ data, commit, capture }) {
   }, [screen, isTab]);
 
   // Every capture check creates a new object, so this also asks again when the app is reopened.
+  const reviewed = useRef(null);
   useEffect(() => {
-    if (data.queue.length) setSheet(current => current || { kind: 'review' });
-  }, [capture]);
+    if (sheet) return;
+    if (data.queue.length && reviewed.current !== capture) {
+      reviewed.current = capture;
+      setSheet({ kind: 'review' });
+    } else if (data.settings.monthlyIncome > 0 && data.settings.lastDaily !== dayKey(new Date())) {
+      try { commit(current => markDaily(current)); } catch (failure) { setNotice(failure.message); }
+      setSheet({ kind: 'daily' });
+    }
+  }, [capture, sheet]);
 
   const inMonth = value => value.getMonth() === date.getMonth() && value.getFullYear() === date.getFullYear();
   const monthly = data.transactions.filter(item => inMonth(new Date(item.transaction_date))).sort((first, second) => second.transaction_date - first.transaction_date);
-  const bucketOf = item => item.bucket_id || (categories.find(category => category.id === item.category_id)?.essential ? 'essentials' : 'fun');
+  const plan = planAmounts(data);
   const app = {
     data, date, setDate, monthly, go, capture, notify: setNotice,
     summary: monthSummary(data.transactions, date),
+    daily: dailyAllowance(data),
     open: (kind, values = {}) => setSheet({ kind, ...values }),
     run: operation => { try { commit(operation); } catch (failure) { setNotice(failure.message); } },
     spent: type => monthly.filter(item => item.type === 'debit' && bucketOf(item) === type).reduce((total, item) => total + Math.round(item.amount * 100), 0) / 100,
-    allocation: type => data.buckets.find(bucket => bucket.type === type && bucket.month === date.getMonth() + 1 && bucket.year === date.getFullYear())?.allocated_amount ?? 0,
+    allocation: type => (inMonth(new Date()) ? null : data.buckets.find(bucket => bucket.type === type && bucket.month === date.getMonth() + 1 && bucket.year === date.getFullYear())?.allocated_amount) ?? Math.max(0, plan[type]),
   };
   const [title, Screen] = screens[screen];
 

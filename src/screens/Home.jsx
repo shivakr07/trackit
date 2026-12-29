@@ -2,12 +2,13 @@ import React from 'react';
 import { View } from 'react-native';
 import { bucketNames, money } from '../domain.js';
 import { useTheme } from '../theme.js';
-import { Button, Card, IconButton, Progress, Section, Txt, styles } from '../ui.jsx';
+import { Button, Card, IconButton, Progress, Row, Section, Txt, styles } from '../ui.jsx';
 import { CaptureCard, MonthPicker, TransactionList } from './shared.jsx';
 
 export default function Home({ app }) {
   const theme = useTheme();
-  const { data, summary, monthly, date, setDate, open, go, allocation, spent } = app;
+  const { data, summary, monthly, date, setDate, open, go, allocation, spent, daily } = app;
+  const setAside = allocation('savings') + allocation('goals');
   return (
     <>
       <CaptureCard capture={app.capture} />
@@ -20,8 +21,13 @@ export default function Home({ app }) {
       {!data.settings.onboardingDone && (
         <Card style={{ gap: 14, marginBottom: 14 }}>
           <Txt size="heading">Set up your month</Txt>
-          <Txt color={theme.muted}>Add your salary and choose how to divide it.</Txt>
+          <Txt color={theme.muted}>Add your salary and what you're saving for to see how much you can spend each day.</Txt>
           <Button onPress={() => open('profile')}>Get started</Button>
+        </Card>
+      )}
+      {daily && (
+        <Card style={{ paddingVertical: 6, marginBottom: 14 }}>
+          <Row last title="Free to spend today" detail="See how it's worked out" trailing={<Txt size="heading" color={daily.left > 0 ? theme.green : theme.red}>{money(daily.left)}</Txt>} onPress={() => open('daily')} label="Free to spend today" />
         </Card>
       )}
       <MonthPicker date={date} setDate={setDate} />
@@ -39,9 +45,10 @@ export default function Home({ app }) {
           </View>
         </View>
       </Card>
-      <Section title="Buckets" action={<IconButton icon="options-outline" label="Edit buckets" onPress={() => open('profile')} />}>
+      <Section title="Monthly plan" action={<IconButton icon="options-outline" label="Edit plan" onPress={() => open('profile')} />}>
         <Card style={{ gap: 20 }}>
-          {Object.entries(bucketNames).map(([type, name]) => {
+          {['essentials', 'fun'].map(type => {
+            const name = bucketNames[type];
             const limit = allocation(type);
             const used = spent(type);
             const over = used > limit;
@@ -55,6 +62,7 @@ export default function Home({ app }) {
               </View>
             );
           })}
+          {setAside > 0 && <View style={[styles.inline, { justifyContent: 'space-between' }]}><Txt size="strong">Set aside for savings</Txt><Txt size="small" color={theme.muted}>{money(setAside)}</Txt></View>}
         </Card>
       </Section>
       <Section title="Recent" action={<Button kind="plain" onPress={() => go('activity')}>See all</Button>}>
