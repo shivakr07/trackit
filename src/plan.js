@@ -68,10 +68,10 @@ export function spendingLevel(daily, now = new Date()) {
 }
 
 const messages = {
-  1: ['Wow, you\'ve hardly spent anything! Treat yourself to something small.', 'Superb control this month. Your savings are smiling!', 'You\'re way under your plan. Enjoy your day!'],
-  2: ['Great going! You\'re spending less than planned.', 'Nice work. You have room for something fun.', 'You\'re comfortably on track. Keep it up!'],
-  3: ['Right on plan. Well done!', 'Good balance so far. Stay with it!', 'You\'re on pace. A steady day keeps it that way.'],
-  4: ['You\'re a little ahead of your plan. An easy day will fix it.', 'Spending is slightly high. Maybe skip one extra today?', 'Almost on track. A small saving today helps.'],
-  5: ['Spending is high this month. Let\'s keep today to essentials.', 'Time for a low-spend day. You can turn this around!', 'You\'re well ahead of your plan. Every rupee saved today helps.'],
+  1: ['Superb! Treat yourself a little.', 'Your savings are smiling!', 'Way under plan. Enjoy your day!'],
+  2: ['Great going!', 'Nice work. Have some fun!', 'Comfortably on track!'],
+  3: ['Right on plan!', 'Good balance. Keep it up!', 'On track. Stay steady!'],
+  4: ['A little high. Go easy today.', 'Maybe skip one extra today?', 'Almost on track. Save a bit today.'],
+  5: ['Stick to essentials today.', 'Try a low-spend day. You\'ve got this!', 'Spend less today to catch up.'],
 };
 export const messageFor = (level, now = new Date()) => messages[level][now.getDate() % messages[level].length];

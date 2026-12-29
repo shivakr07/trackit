@@ -11,7 +11,7 @@ export default function Home({ app }) {
   const setAside = allocation('savings') + allocation('goals');
   return (
     <>
-      <CaptureCard capture={app.capture} />
+      <CaptureCard capture={app.capture} go={go} />
       {data.queue.length > 0 && (
         <Card style={{ gap: 14, marginBottom: 14 }}>
           <Txt size="heading">{data.queue.length === 1 ? '1 payment to sort' : `${data.queue.length} payments to sort`}</Txt>
@@ -21,13 +21,13 @@ export default function Home({ app }) {
       {!data.settings.onboardingDone && (
         <Card style={{ gap: 14, marginBottom: 14 }}>
           <Txt size="heading">Set up your month</Txt>
-          <Txt color={theme.muted}>Add your salary and what you're saving for to see how much you can spend each day.</Txt>
+          <Txt color={theme.muted}>See what you can spend each day.</Txt>
           <Button onPress={() => open('profile')}>Get started</Button>
         </Card>
       )}
       {daily && (
         <Card style={{ paddingVertical: 6, marginBottom: 14 }}>
-          <Row last title="Free to spend today" detail="See how it's worked out" trailing={<Txt size="heading" color={daily.left > 0 ? theme.green : theme.red}>{money(daily.left)}</Txt>} onPress={() => open('daily')} label="Free to spend today" />
+          <Row last title="Free to spend today" trailing={<Txt size="heading" color={daily.left > 0 ? theme.green : theme.red}>{money(daily.left)}</Txt>} onPress={() => open('daily', { details: true })} label="Free to spend today" />
         </Card>
       )}
       <MonthPicker date={date} setDate={setDate} />

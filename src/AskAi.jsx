@@ -45,19 +45,13 @@ export default function AiInsights({ app }) {
   return (
     <Section title="Plan with AI">
       <Card style={{ gap: 14 }}>
-        <Txt color={theme.muted}>Use your own ChatGPT or Gemini account. A free account works.</Txt>
+        <Txt color={theme.muted}>Copies your summary and opens the chat. Just paste and send.</Txt>
         <View style={styles.wrap}>
           {prompts.map(([title], index) => <Chip key={title} selected={!custom && choice === index} onPress={() => { setChoice(index); setQuestion(''); }}>{title}</Chip>)}
         </View>
         <Field label="Or ask your own question" value={question} onChangeText={setQuestion} placeholder="Can I afford a weekend trip?" />
         <Segmented label="Share names" options={[['no', 'Hide names'], ['yes', 'Share names']]} value={names} onChange={setNames} />
-        <Txt size="small" color={theme.muted}>The summary has your salary, plan, goals, spending totals and up to 60 recent transactions. Your own name and bank messages are never included. Nothing is sent until you paste it.</Txt>
-        <View style={{ backgroundColor: theme.field, borderRadius: 20, padding: 16, gap: 6 }}>
-          <Txt size="strong">How it works</Txt>
-          <Txt>1. Tap Ask ChatGPT or Ask Gemini. Your summary is copied.</Txt>
-          <Txt>2. Sign in with your Google account if asked.</Txt>
-          <Txt>3. Press and hold the message box, tap Paste, then send.</Txt>
-        </View>
+        <Txt size="small" color={theme.muted}>Includes your salary, plan, goals and recent payments.</Txt>
         {sites.map(([name, url], index) => <Button key={name} kind={index ? 'secondary' : 'primary'} icon="sparkles-outline" onPress={() => ask(name, url)}>{`Ask ${name}`}</Button>)}
         {copied !== '' && error === '' && <Txt accessibilityLiveRegion="polite" color={theme.green}>Summary copied. Paste it into {copied}.</Txt>}
         {error !== '' && <Txt accessibilityRole="alert" color={theme.red}>{error}</Txt>}

@@ -43,8 +43,9 @@ export function PlanSheet({ data, commit, onClose }) {
   );
 }
 
-export function DailySheet({ data, onClose }) {
+export function DailySheet({ data, details = false, onClose }) {
   const theme = useTheme();
+  const [expanded, setExpanded] = useState(details);
   const now = new Date();
   const daily = dailyAllowance(data, now);
   if (!daily) return null;
@@ -53,14 +54,19 @@ export function DailySheet({ data, onClose }) {
     <Sheet visible title={good ? 'Free to spend today' : 'Take it easy today'} onClose={onClose} footer={<Button onPress={onClose}>{good ? 'Great' : 'Got it'}</Button>}>
       <Txt size="display" color={good ? theme.green : theme.ink} adjustsFontSizeToFit numberOfLines={1}>{money(daily.left)}</Txt>
       <Txt style={{ marginBottom: 14 }}>{messageFor(spendingLevel(daily, now), now)}</Txt>
-      {daily.short > 0 && <Txt color={theme.red} style={{ marginBottom: 14 }}>You're {money(daily.short)} over this month's plan.</Txt>}
-      {data.queue.length > 0 && <Txt size="small" color={theme.muted} style={{ marginBottom: 10 }}>Payments you haven't sorted aren't counted yet.</Txt>}
-      <Row title="Salary" trailing={money(daily.salary)} />
-      <Row title="Set aside for savings" trailing={`-${money(daily.saving)}`} />
-      <Row title="Bills and essentials" trailing={`-${money(daily.bills)}`} />
-      <Row title="Other spending before today" trailing={`-${money(daily.spentBefore)}`} />
-      <Row title={`Divided over ${daily.daysLeft === 1 ? '1 day' : `${daily.daysLeft} days`}`} trailing={`${money(daily.allowance)} a day`} last={!daily.spentToday} />
-      {daily.spentToday > 0 && <Row last title="Already spent today" trailing={`-${money(daily.spentToday)}`} />}
+      {!expanded && <Button kind="plain" onPress={() => setExpanded(true)}>See details</Button>}
+      {expanded && (
+        <>
+          {daily.short > 0 && <Row title="Over this month's plan" trailing={<Txt size="strong" color={theme.red}>{money(daily.short)}</Txt>} />}
+          <Row title="Salary" trailing={money(daily.salary)} />
+          <Row title="Savings" trailing={`-${money(daily.saving)}`} />
+          <Row title="Bills" trailing={`-${money(daily.bills)}`} />
+          <Row title="Spent before today" trailing={`-${money(daily.spentBefore)}`} />
+          <Row title={daily.daysLeft === 1 ? '1 day left' : `${daily.daysLeft} days left`} trailing={`${money(daily.allowance)} a day`} last={!daily.spentToday && !data.queue.length} />
+          {daily.spentToday > 0 && <Row last={!data.queue.length} title="Spent today" trailing={`-${money(daily.spentToday)}`} />}
+          {data.queue.length > 0 && <Row last title="Unsorted payments" trailing="Not counted" />}
+        </>
+      )}
     </Sheet>
   );
 }

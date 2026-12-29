@@ -15,10 +15,10 @@ function Start({ queue, onQuick, onChoose, onOneByOne }) {
   return (
     <>
       <Txt size="display" adjustsFontSizeToFit numberOfLines={1}>{money(spent)}</Txt>
-      <Txt color={theme.muted} style={{ marginBottom: 18 }}>spent since you last sorted{received > 0 ? `, and ${money(received)} received` : ''}</Txt>
+      <Txt color={theme.muted} style={{ marginBottom: 18 }}>spent{received > 0 ? `, plus ${money(received)} received` : ''}</Txt>
       <View style={{ backgroundColor: theme.field, borderRadius: 22, padding: 16, gap: 10, marginBottom: 16 }}>
         <Txt size="heading">Quick settle</Txt>
-        <Txt color={theme.muted}>Saves each payment under the category guessed from its name. Anything unclear goes to Other. You can change them later in Activity.</Txt>
+        <Txt color={theme.muted}>Sorts everything by shop name. You can change it later.</Txt>
         {suggestions.map(({ category, amount }) => (
           <View key={category.id} style={[styles.inline, { justifyContent: 'space-between' }]}>
             <View style={[styles.inline, styles.grow]}><CategoryIcon icon={category.icon} color={category.color} size={32} /><Txt>{category.name}</Txt></View>
@@ -28,7 +28,7 @@ function Start({ queue, onQuick, onChoose, onOneByOne }) {
         <Button onPress={onQuick}>{`Quick settle ${countText(queue.length)}`}</Button>
       </View>
       <View style={{ gap: 10 }}>
-        {spent > 0 && <Button kind="secondary" onPress={onChoose}>Split the total by category</Button>}
+        {spent > 0 && <Button kind="secondary" onPress={onChoose}>Split by category</Button>}
         <Button kind="secondary" onPress={onOneByOne}>Sort one by one</Button>
       </View>
     </>

@@ -8,7 +8,7 @@ import { Button, Card, CategoryIcon, Empty, IconButton, Row, Txt, styles } from 
 const fallback = categories[categories.length - 1];
 export const categoryOf = item => categories.find(category => category.id === item.category_id) || fallback;
 
-export function CaptureCard({ capture }) {
+export function CaptureCard({ capture, go }) {
   const theme = useTheme();
   if (!capture.supported) return null;
   if (capture.error) return <Card style={{ marginBottom: 14 }}><Txt accessibilityRole="alert" color={theme.red}>{capture.error}</Txt></Card>;
@@ -16,9 +16,9 @@ export function CaptureCard({ capture }) {
   return (
     <Card style={{ gap: 12, marginBottom: 14 }}>
       <Txt size="heading">Track payments automatically</Txt>
-      <Txt color={theme.muted}>Android will let Trackit see your notifications. It saves only payment alerts, and they stay on this phone.</Txt>
-      <Button onPress={() => paymentListener.openSettings()}>Allow notification access</Button>
-      <Txt size="small" color={theme.muted}>If the switch is greyed out, open Trackit's App info, tap the menu, and choose Allow restricted settings.</Txt>
+      <Txt color={theme.muted}>Only payment alerts are saved, on this phone.</Txt>
+      <Button onPress={() => paymentListener.openSettings()}>Allow access</Button>
+      <Button kind="plain" onPress={() => go('about')}>Need help?</Button>
     </Card>
   );
 }
