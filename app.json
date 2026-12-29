@@ -23,8 +23,7 @@
       "expo-sqlite",
       "expo-document-picker",
       "expo-asset",
-      "expo-font",
-      "expo-secure-store"
+      "expo-font"
     ],
     "extra": {
       "eas": {

@@ -4,7 +4,7 @@ import { categories, money } from '../domain.js';
 import { useTheme } from '../theme.js';
 import { Card, CategoryIcon, Empty, Progress, Section, Txt, styles } from '../ui.jsx';
 import { MonthPicker } from './shared.jsx';
-import { AiInsights } from '../Ai.jsx';
+import AiInsights from '../AskAi.jsx';
 
 export default function Insights({ app }) {
   const theme = useTheme();

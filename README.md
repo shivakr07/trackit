@@ -1,4 +1,4 @@
-# Trackit Recovered
+# Trackit
 
 An editable Expo SDK 54 / React Native reconstruction based on the supplied Trackit APK. This is not the exact original source tree, and it does not include the latest separately published Expo update.
 
@@ -26,8 +26,8 @@ The Android package is `com.trackit.app.recovered`, deliberately separate from t
 - Payment capture: `modules/payment-listener` reads payment app and bank message notifications after the user allows notification access. Matching alerts wait in a queue on the phone.
 - Sorting: quick settle, split the total equally or by percent, or sort one by one.
 - Group expenses: spending counts only the user's share; Group spend shows the full bill.
-- Daily amount: (salary - savings - bills - other spending before today) / days left, shown once a day.
-- AI insights: Gemini, ChatGPT, Groq or another OpenAI-compatible service, using the user's own key. Data is sent only when the user asks something.
+- Daily amount: (salary - savings - bills - other spending before today) / days left. It appears when the app is opened with nothing to sort, with a message based on how fast the month's money is being spent.
+- AI insights: opens the user's own ChatGPT or another AI app with a spending summary and question. No API key is needed, and nothing is shared until the user asks.
 - Goals, a 48-hour want list, repeating payments, backups, and light, dark or device theme.
 
 ## Recovery Status
