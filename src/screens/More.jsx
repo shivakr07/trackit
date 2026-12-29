@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { finishWant, setTheme } from '../actions.js';
 import { exportBackup, pickBackup } from '../backup.js';
@@ -20,7 +20,7 @@ function Chevron() {
 export function More({ app }) {
   const theme = useTheme();
   const { data, go, open } = app;
-  const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['settings', 'Settings', 'Theme, backup and app details', 'settings-outline']];
+  const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['settings', 'Settings', 'Theme and backup', 'settings-outline'], ['about', 'About', 'Privacy and your data', 'shield-checkmark-outline']];
   return (
     <>
       <Card style={{ paddingVertical: 6 }}>
@@ -55,12 +55,6 @@ export function Settings({ app }) {
           <Txt size="small" color={theme.muted}>Backup files are not encrypted. Keep them private.</Txt>
           <Button disabled={busy} icon="download-outline" onPress={() => attempt(async () => { await exportBackup(data); notify('Backup exported.'); })}>Export backup</Button>
           <Button disabled={busy} kind="secondary" icon="folder-open-outline" onPress={() => attempt(async () => { const backup = await pickBackup(); if (backup) open('restore', { backup }); })}>Restore backup</Button>
-        </Card>
-      </Section>
-      <Section title="About">
-        <Card style={{ paddingVertical: 6 }}>
-          <Row title="Version" trailing="1.2.0" />
-          <Row last title="Your data" detail={Platform.OS === 'web' ? 'Stored in this browser' : 'Stored on this phone'} />
         </Card>
       </Section>
     </>

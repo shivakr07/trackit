@@ -40,6 +40,8 @@ The APK contains compiled Hermes bytecode, not the original JavaScript/TypeScrip
 
 ## Data
 
+Android cloud backup is turned off, so data stays on the phone unless the user exports a backup or pastes a summary into an AI chat.
+
 Native builds use SQLite with the recovered schema; the web preview uses browser local storage. New transaction history starts empty. The APK does not contain your installed phone's financial database.
 
 Backup files use the new `trackit-recovered-v1` JSON format and contain unencrypted financial data. Store them privately. Import validates the file, then replaces the reconstructed app's local state. Backups from an unknown original format are not automatically supported.
