@@ -58,7 +58,7 @@ The APK build requires your Expo login, EAS project setup, and signing configura
 
 This is a rebuild of an earlier Trackit app whose source code was lost. The database layout, categories and app identity were recovered from its APK; every screen, the notification listener and the AI feature were written again.
 
-The Android package is `com.trackit.app.recovered`, so it installs beside the original `com.trackit.app` and cannot read that app's data. SMS inbox access, voice entry and the original cloud backend were not recovered.
+The Android package is `com.shivakr07.trackit`, so it installs beside earlier test builds (`com.trackit.app.recovered`) and the original `com.trackit.app`, and cannot read their data. Use a backup to move data from an earlier test build. SMS inbox access, voice entry and the original cloud backend were not recovered.
 
 ## Data notes
 
@@ -75,4 +75,4 @@ npm test
 npm run check
 ```
 
-Tests cover amounts, month boundaries, message reading, duplicate alerts, sorting and splits, group shares, the daily amount, AI data sharing, backups, and SQLite rollback. Payment capture has not been tested on a phone yet.
+Tests cover amounts, month boundaries, message reading, duplicate alerts, sorting and splits, group shares, the daily amount, AI data sharing, backups, and SQLite rollback. Payment capture was confirmed on a phone with version 1.3.0.
