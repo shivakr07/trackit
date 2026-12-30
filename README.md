@@ -58,7 +58,7 @@ The APK build requires your Expo login, EAS project setup, and signing configura
 
 This is a rebuild of an earlier Trackit app whose source code was lost. The database layout, categories and app identity were recovered from its APK; every screen, the notification listener and the AI feature were written again.
 
-The Android package is `com.shivakr07.trackit`, so it installs beside earlier test builds (`com.trackit.app.recovered`) and the original `com.trackit.app`, and cannot read their data. Use a backup to move data from an earlier test build. SMS inbox access, voice entry and the original cloud backend were not recovered.
+The Android package is `com.trackitapp.expenses`, so it installs beside earlier test builds (`com.trackit.app.recovered`) and the original `com.trackit.app`, and cannot read their data. Use a backup to move data from an earlier test build. SMS inbox access, voice entry and the original cloud backend were not recovered.
 
 ## Data notes
 
