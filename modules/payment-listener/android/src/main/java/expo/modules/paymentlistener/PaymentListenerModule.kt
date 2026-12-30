@@ -23,6 +23,14 @@ class PaymentListenerModule : Module() {
         .any { ComponentName.unflattenFromString(it) == service }
     }
 
+    Function("hasConsent") {
+      Consent.given(context)
+    }
+
+    Function("giveConsent") {
+      Consent.give(context)
+    }
+
     Function("openSettings") {
       context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

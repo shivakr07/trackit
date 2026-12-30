@@ -22,12 +22,13 @@ import Insights from './screens/Insights.jsx';
 import Goals from './screens/Goals.jsx';
 import GroupSpend from './screens/GroupSpend.jsx';
 import About from './screens/About.jsx';
+import Privacy from './screens/Privacy.jsx';
 import { More, Settings, Subscriptions, Wants } from './screens/More.jsx';
 
 const tabs = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['insights', 'Insights', 'bar-chart'], ['goals', 'Goals', 'flag'], ['more', 'More', 'grid']];
 const screens = {
   home: ['Trackit', Home], activity: ['Activity', Activity], insights: ['Insights', Insights], goals: ['Goals', Goals], more: ['More', More],
-  group: ['Group spend', GroupSpend], wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], settings: ['Settings', Settings], about: ['About', About],
+  group: ['Group spend', GroupSpend], wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], settings: ['Settings', Settings], about: ['About', About], privacy: ['Privacy policy', Privacy],
 };
 
 function Shell({ data, commit, capture }) {
@@ -136,7 +137,7 @@ export default function App() {
     let leftAt = 0;
     const collect = async () => {
       try {
-        const enabled = paymentListener.isEnabled();
+        const enabled = paymentListener.isEnabled() && paymentListener.hasConsent();
         const waiting = await paymentListener.getWaiting();
         if (waiting.length) {
           commit(current => ingest(current, waiting));

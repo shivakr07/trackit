@@ -21,6 +21,7 @@ class PaymentNotificationService : NotificationListenerService() {
   override fun onNotificationPosted(notification: StatusBarNotification) = capture(notification)
 
   private fun capture(item: StatusBarNotification) {
+    if (!Consent.given(this)) return
     val source = item.packageName
     if (source !in PAYMENT_APPS && source !in MESSAGE_APPS && source != Telephony.Sms.getDefaultSmsPackage(this)) return
     val notification = item.notification

@@ -1,6 +1,5 @@
 import React from 'react';
 import { View } from 'react-native';
-import paymentListener from '../../modules/payment-listener';
 import { categories, money } from '../domain.js';
 import { useTheme } from '../theme.js';
 import { Button, Card, CategoryIcon, Empty, IconButton, Row, Txt, styles } from '../ui.jsx';
@@ -8,7 +7,7 @@ import { Button, Card, CategoryIcon, Empty, IconButton, Row, Txt, styles } from 
 const fallback = categories[categories.length - 1];
 export const categoryOf = item => categories.find(category => category.id === item.category_id) || fallback;
 
-export function CaptureCard({ capture, go }) {
+export function CaptureCard({ capture, go, open }) {
   const theme = useTheme();
   if (!capture.supported) return null;
   if (capture.error) return <Card style={{ marginBottom: 14 }}><Txt accessibilityRole="alert" color={theme.red}>{capture.error}</Txt></Card>;
@@ -17,7 +16,7 @@ export function CaptureCard({ capture, go }) {
     <Card style={{ gap: 12, marginBottom: 14 }}>
       <Txt size="heading">Track payments automatically</Txt>
       <Txt color={theme.muted}>Only payment alerts are saved, on this phone.</Txt>
-      <Button onPress={() => paymentListener.openSettings()}>Allow access</Button>
+      <Button onPress={() => open('consent')}>Set up</Button>
       <Button kind="plain" onPress={() => go('about')}>Need help?</Button>
     </Card>
   );

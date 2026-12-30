@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import appConfig from '../../app.json';
 import icon from '../../assets/icon.png';
 import { useTheme } from '../theme.js';
-import { Row, Section, Txt, radius } from '../ui.jsx';
+import { Button, Row, Section, Txt, radius } from '../ui.jsx';
 
 const place = Platform.OS === 'web' ? 'in this browser' : 'on your phone';
 const safety = [
@@ -19,7 +19,7 @@ const tips = [
   ['Payment access greyed out?', 'Open Trackit\'s App info, tap ⋮, then Allow restricted settings.'],
 ];
 
-export default function About() {
+export default function About({ app }) {
   const theme = useTheme();
   return (
     <>
@@ -38,6 +38,7 @@ export default function About() {
           {tips.map(([title, detail], index) => <Row key={title} last={index === tips.length - 1} title={title} detail={detail} />)}
         </View>
       </Section>
+      <Button kind="secondary" style={{ marginTop: 16 }} onPress={() => app.go('privacy')}>Privacy policy</Button>
     </>
   );
 }

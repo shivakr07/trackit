@@ -7,6 +7,7 @@ import { useTheme } from './theme.js';
 import { Button, Field, Segmented, Sheet, Txt } from './ui.jsx';
 import CategoryPicker from './CategoryPicker.jsx';
 import ReviewSheet from './ReviewSheet.jsx';
+import ConsentSheet from './ConsentSheet.jsx';
 import { DailySheet, PlanSheet } from './PlanSheets.jsx';
 
 function FormSheet({ title, action, kind, onClose, onSubmit, children }) {
@@ -112,7 +113,7 @@ function RestoreSheet({ backup, commit, onClose }) {
   );
 }
 
-const sheets = { review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: PlanSheet, daily: DailySheet, restore: RestoreSheet };
+const sheets = { review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: PlanSheet, daily: DailySheet, restore: RestoreSheet, consent: ConsentSheet };
 
 export default function Sheets({ sheet, ...rest }) {
   if (!sheet) return null;
