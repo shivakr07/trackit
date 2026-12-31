@@ -14,6 +14,7 @@ const safety = [
   ['lock-closed-outline', 'Protected by your phone\'s lock', 'Trackit has no separate PIN'],
 ];
 const tips = [
+  ['Payments missing?', 'Turn on notifications for the apps you pay with. Add any missed ones with +.'],
   ['Loans and prizes', 'These alerts are skipped, as many are spam. Add real ones yourself.'],
   ['Changing phones?', 'Export a backup in Settings first. Keep the file private, as it isn\'t encrypted.'],
   ['Uninstalling?', 'This deletes all your Trackit data.'],

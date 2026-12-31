@@ -7,6 +7,7 @@ import { Button, Row, Sheet, Txt } from './ui.jsx';
 
 const points = [
   ['notifications-outline', 'What it reads', 'Alerts from payment apps and your messages app'],
+  ['alert-circle-outline', 'Keep notifications on', 'In Google Pay, PhonePe, Paytm, BHIM, CRED and Amazon Pay. If they\'re off, Trackit can miss payments.'],
   ['receipt-outline', 'What it keeps', 'Amount, shop or person, date, and spent or received'],
   ['close-circle-outline', 'What it skips', 'Loan and prize alerts, as many are spam. Add real ones yourself.'],
   ['phone-portrait-outline', 'Where it stays', 'On this phone. It isn\'t sent to anyone.'],
