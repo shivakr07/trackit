@@ -8,7 +8,11 @@ import { useTheme } from './theme.js';
 import { dayInput, paymentTime } from './tracking.js';
 import { Button, Field, Segmented, Sheet, Txt } from './ui.jsx';
 import CategoryPicker from './CategoryPicker.jsx';
+import { EmiCheckSheet, LoanSheet } from './EmiSheets.jsx';
+import { ExploreSheet, LearnSheet } from './Explore.jsx';
 import { FriendSheet } from './Friends.jsx';
+import ProblemSheet from './ProblemSheet.jsx';
+import { FamilyItemSheet, FamilyShareSheet } from './screens/Family.jsx';
 import { DayField } from './PaymentParts.jsx';
 import NewCategory from './NewCategory.jsx';
 import { ResetSheet, StartSheet } from './TrackingSheets.jsx';
@@ -61,7 +65,7 @@ function TransactionSheet({ data, all, commit, onClose }) {
   );
 }
 
-function DetailSheet({ item, data, all, commit, notify, onClose }) {
+function DetailSheet({ item, data, all, commit, notify, open, onClose }) {
   const theme = useTheme();
   // The list shows amounts after money back, so edit the saved one.
   const [saved] = useState(() => all.transactions.find(({ id }) => id === item.id));
@@ -96,12 +100,13 @@ function DetailSheet({ item, data, all, commit, notify, onClose }) {
       )}
       <CategoryPicker data={data} all={all} commit={commit} type={form.type} date={dateOf(form.day, saved.transaction_date)} onAdding={setAdding} value={form.categoryId} onChange={field('categoryId')} total={amountOf(form.amount)} group={form.group} onGroupChange={field('group')} forId={form.forId} onForChange={field('forId')} />
       {!adding && <Button kind="danger" icon="trash-outline" onPress={remove}>Delete transaction</Button>}
+      {!adding && saved.type === 'debit' && <Button kind="plain" onPress={() => open('problem', { item: saved })}>Fraud or wrong payment?</Button>}
     </FormSheet>
   );
 }
 
-function GoalSheet({ commit, onClose }) {
-  const [form, field] = useForm({ name: '', amount: '', monthly: '' });
+function GoalSheet({ initial, commit, onClose }) {
+  const [form, field] = useForm(initial || { name: '', amount: '', monthly: '' });
   return (
     <FormSheet title="New goal" action="Save" onClose={onClose} onSubmit={() => commit(data => addGoal(data, form))}>
       <Field label="What are you saving for?" value={form.name} onChangeText={field('name')} />
@@ -150,10 +155,10 @@ function RestoreSheet({ backup, commit, onClose }) {
 
 const CategorySheet = ({ data, commit, onClose }) => <Sheet visible title="New category" onClose={onClose}><NewCategory data={data} commit={commit} onDone={onClose} /></Sheet>;
 
-const sheets = { friend: FriendSheet, category: CategorySheet, start: StartSheet, reset: ResetSheet, review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: PlanSheet, daily: DailySheet, restore: RestoreSheet, consent: ConsentSheet };
+const sheets = { explore: ExploreSheet, learn: LearnSheet, problem: ProblemSheet, emicheck: EmiCheckSheet, loan: LoanSheet, familyitem: FamilyItemSheet, familyshare: FamilyShareSheet, friend: FriendSheet, category: CategorySheet, start: StartSheet, reset: ResetSheet, review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: PlanSheet, daily: DailySheet, restore: RestoreSheet, consent: ConsentSheet };
 
 export default function Sheets({ sheet, ...rest }) {
   if (!sheet) return null;
   const Component = sheets[sheet.kind];
-  return <Component {...sheet} {...rest} />;
+  return <Component key={sheet.kind} {...sheet} {...rest} />;
 }

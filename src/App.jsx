@@ -24,11 +24,14 @@ import GroupSpend from './screens/GroupSpend.jsx';
 import About from './screens/About.jsx';
 import Privacy from './screens/Privacy.jsx';
 import Categories from './screens/Categories.jsx';
-import { More, Settings, Subscriptions, Wants } from './screens/More.jsx';
+import Emis from './screens/Emis.jsx';
+import Family from './screens/Family.jsx';
+import { Explore, More, Settings, Subscriptions, Wants } from './screens/More.jsx';
 
 const tabs = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['insights', 'Insights', 'bar-chart'], ['goals', 'Goals', 'flag'], ['more', 'More', 'grid']];
 const screens = {
   home: ['Trackit', Home], activity: ['Activity', Activity], insights: ['Insights', Insights], goals: ['Goals', Goals], more: ['More', More],
+  explore: ['Explore', Explore], emis: ['EMIs', Emis], family: ['For my family', Family],
   group: ['Group spend', GroupSpend], wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], categories: ['Categories', Categories], settings: ['Settings', Settings], about: ['About', About], privacy: ['Privacy policy', Privacy],
 };
 
@@ -110,7 +113,7 @@ function Shell({ data: all, commit, capture, history, undo }) {
           })}
         </View>
       </View>
-      <Sheets sheet={sheet} data={data} all={all} commit={commit} notify={notify} history={history} undo={undo} onClose={() => setSheet(null)} />
+      <Sheets sheet={sheet} data={data} all={all} commit={commit} notify={notify} history={history} undo={undo} go={go} open={app.open} onClose={() => setSheet(null)} />
     </SafeAreaView>
   );
 }

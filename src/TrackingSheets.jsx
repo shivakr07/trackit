@@ -42,7 +42,7 @@ export function ResetSheet({ all, commit, notify, onClose }) {
   return (
     <Sheet visible title="Reset Trackit" onClose={onClose} footer={<Button kind="danger" onPress={() => attempt(() => { commit(latest => erase(latest, everything)); notify(everything ? 'Everything was deleted.' : 'All payments were deleted.'); onClose(); })}>{everything ? 'Delete everything' : 'Delete all payments'}</Button>}>
       <Segmented label="What to delete" options={[['payments', 'Payments only'], ['everything', 'Everything']]} value={scope} onChange={setScope} />
-      <Txt style={{ marginTop: 16 }}>{everything ? 'Deletes payments, plan, goals, want list and your categories.' : 'Deletes sorted and unsorted payments. Your plan, goals and categories stay.'}</Txt>
+      <Txt style={{ marginTop: 16 }}>{everything ? 'Deletes payments, plan, EMIs, goals, want list, family list and your categories.' : 'Deletes sorted and unsorted payments. Your plan, EMIs, goals, family list and categories stay.'}</Txt>
       <Txt color={theme.red} style={{ marginTop: 4, marginBottom: 16 }}>This can't be undone.</Txt>
       <Button kind="secondary" icon="download-outline" onPress={() => attempt(() => exportBackup(all))}>Export a backup first</Button>
       {error !== '' && <Txt accessibilityRole="alert" color={theme.red} style={{ marginTop: 12 }}>{error}</Txt>}

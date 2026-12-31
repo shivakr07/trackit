@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { finishWant, setSetting, setTheme } from '../actions.js';
 import { exportBackup, pickBackup } from '../backup.js';
+import { TopicList } from '../Explore.jsx';
 import { cooldown, money } from '../domain.js';
 import { themeOptions, useTheme } from '../theme.js';
 import { dayText } from '../tracking.js';
@@ -18,10 +19,12 @@ function Chevron() {
   return <Ionicons name="chevron-forward" size={20} color={theme.faint} />;
 }
 
+export const Explore = ({ app }) => <TopicList go={app.go} open={app.open} />;
+
 export function More({ app }) {
   const theme = useTheme();
   const { data, go, open } = app;
-  const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['categories', 'Categories', 'Add your own', 'pricetags-outline'], ['settings', 'Settings', 'Theme, start date and backup', 'settings-outline'], ['about', 'About', 'Privacy and your data', 'shield-checkmark-outline']];
+  const pages = [['explore', 'Explore', 'Real money problems, solved', 'compass-outline'], ['emis', 'EMIs', 'Yours, and a check before you buy', 'card-outline'], ['family', 'For my family', 'Your accounts and policies, private', 'people-circle-outline'], ['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['categories', 'Categories', 'Add your own', 'pricetags-outline'], ['settings', 'Settings', 'Theme, start date and backup', 'settings-outline'], ['about', 'About', 'Privacy and your data', 'shield-checkmark-outline']];
   return (
     <>
       <View>
@@ -61,7 +64,7 @@ export function Settings({ app }) {
       </Section>
       <Section title="Backup">
         <Card style={{ gap: 12 }}>
-          <Txt size="small" color={theme.muted}>Backup files are not encrypted. Keep them private.</Txt>
+          <Txt size="small" color={theme.muted}>Backup files are not encrypted and include your family list. Keep them private.</Txt>
           <Button disabled={busy} icon="download-outline" onPress={() => attempt(async () => { await exportBackup(all); notify('Backup exported.'); })}>Export backup</Button>
           <Button disabled={busy} kind="secondary" icon="folder-open-outline" onPress={() => attempt(async () => { const backup = await pickBackup(); if (backup) open('restore', { backup }); })}>Restore backup</Button>
         </Card>

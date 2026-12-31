@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { toggleGoal } from '../actions.js';
 import { money } from '../domain.js';
+import { planAmounts } from '../plan.js';
 import { useTheme } from '../theme.js';
 import { Button, Card, Empty, Progress, Txt, styles } from '../ui.jsx';
 
@@ -10,6 +11,8 @@ const statusText = { active: 'Active', paused: 'Paused', achieved: 'Achieved', c
 export default function Goals({ app }) {
   const theme = useTheme();
   const { data, open, run } = app;
+  const { salary, essentials } = planAmounts(data);
+  const safetyNet = salary > 0 && essentials > 0 && !data.goals.some(goal => goal.name === 'Emergency fund');
   return (
     <View style={{ gap: 14 }}>
       {data.goals.length ? data.goals.map(goal => (
@@ -29,6 +32,7 @@ export default function Goals({ app }) {
         </Card>
       )) : <Card><Empty icon="flag-outline" text="No goals yet" /></Card>}
       <Button kind={data.goals.length ? 'secondary' : 'primary'} icon="add" onPress={() => open('goal')}>New goal</Button>
+      {safetyNet && <Button kind="plain" onPress={() => open('goal', { initial: { name: 'Emergency fund', amount: String(Math.round(essentials * 3)), monthly: '' } })}>Start an emergency fund (3 months of bills)</Button>}
     </View>
   );
 }

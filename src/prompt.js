@@ -1,4 +1,5 @@
 import { monthSummary } from './domain.js';
+import { activeLoans } from './emi.js';
 import { groupSummary } from './group.js';
 import { rangeSummary } from './periods.js';
 import { dailyAllowance, planAmounts } from './plan.js';
@@ -16,7 +17,8 @@ export function describeData(data, shareNames, now = new Date(), range = null) {
   const { paid, mine } = groupSummary(thisMonth);
   const selected = range && rangeSummary(data.transactions, range);
   return {
-    today: `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`, currency: 'INR', monthlyPlan: planAmounts(data),
+    today: `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`, currency: 'INR', monthlyPlan: planAmounts(data, now),
+    emis: activeLoans(data, now).map(({ name, amount, left, next }, index) => ({ emi: shareNames ? name : `EMI ${index + 1}`, monthly: amount, monthsLeft: left, nextDue: dayOf(new Date(next)) })),
     savingFor: (data.settings.savings || []).map(({ name, amount }) => ({ name, monthly: amount })),
     freeToSpendToday: daily && { left: daily.left, daysLeftInMonth: daily.daysLeft },
     ...(range && { selectedPeriod: { from: dayOf(range.start), before: dayOf(range.end), income: selected.income, spending: selected.spending, byCategory: selected.byCategory } }),

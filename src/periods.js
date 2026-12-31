@@ -46,7 +46,7 @@ export function barsOf(transactions, range) {
 const covered = (start, end, from) => Math.max(0, Math.min(1, (end - from) / (end - start)));
 
 export function plannedFor(data, type, { weeks, start, end }, now = new Date()) {
-  const monthly = Math.max(0, planAmounts(data)[type]);
+  const monthly = Math.max(0, planAmounts(data, now)[type]);
   const from = data.settings.startDate || 0;
   if (weeks) return Math.round(monthly * 12 / 52 * weeks * covered(start, end, from));
   let total = 0;

@@ -1,12 +1,14 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import { setSetting } from '../actions.js';
 import { counted } from '../counting.js';
 import { money, monthSummary } from '../domain.js';
 import { FriendNudge } from '../Friends.jsx';
 import { periodForPlan, plannedFor, rangeOf, spentFor } from '../periods.js';
 import { useTheme } from '../theme.js';
 import { dayText } from '../tracking.js';
-import { Button, Card, Progress, Section, Txt, styles } from '../ui.jsx';
+import { Button, Card, IconButton, Progress, Section, Txt, styles } from '../ui.jsx';
+import { DueCard } from './Emis.jsx';
 import { CaptureCard, TransactionList } from './shared.jsx';
 
 function leftText(data, daily) {
@@ -57,8 +59,8 @@ export default function Home({ app }) {
           </>
         ) : (
           <>
-            <Txt size="title">Set up your month</Txt>
-            <Txt color={theme.muted} style={{ marginTop: 4, marginBottom: 18 }}>See what you can spend each day.</Txt>
+            <Txt size="title">Money comes in. Where does it go?</Txt>
+            <Txt color={theme.muted} style={{ marginTop: 4, marginBottom: 18 }}>Trackit keeps bills, EMIs and savings aside, then shows what's free to spend each day.</Txt>
             <Button onPress={() => open('profile')}>Get started</Button>
           </>
         )}
@@ -69,6 +71,14 @@ export default function Home({ app }) {
         </View>
       </Card>
       <CaptureCard app={app} />
+      <DueCard app={app} />
+      {data.settings.onboardingDone && !data.settings.exploreSeen && (
+        <Card style={[styles.inline, { marginBottom: 14, paddingRight: 4 }]}>
+          <Txt size="strong" style={styles.grow}>New: EMIs, fraud help and a family list</Txt>
+          <Button kind="secondary" onPress={() => { app.run(current => setSetting(current, 'exploreSeen', true)); go('explore'); }}>Explore</Button>
+          <IconButton icon="close" label="Hide what's new" onPress={() => app.run(current => setSetting(current, 'exploreSeen', true))} />
+        </Card>
+      )}
       <FriendNudge app={app} />
       {data.queue.length > 0 && (
         <Card style={[styles.inline, { marginBottom: 14 }]}>

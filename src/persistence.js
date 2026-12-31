@@ -1,7 +1,7 @@
 import { validateBackup } from './domain.js';
 
 export const emptyData = () => ({
-  format: 'trackit-recovered-v1', transactions: [], goals: [], deposits: [], buckets: [], wants: [], queue: [], seen: [],
+  format: 'trackit-recovered-v1', transactions: [], goals: [], deposits: [], buckets: [], wants: [], loans: [], family: [], queue: [], seen: [],
   settings: { displayName: '', monthlyIncome: 0, onboardingDone: false, allocations: { essentials: 50, fun: 20, goals: 20, savings: 10 } },
 });
 

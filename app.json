@@ -32,7 +32,8 @@
       "expo-document-picker",
       "expo-asset",
       "expo-font",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-local-authentication"
     ],
     "extra": {
       "eas": {

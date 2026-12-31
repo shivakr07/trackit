@@ -1,5 +1,6 @@
 import { likelyReturn } from './counting.js';
 import { allCategories, categories, generateId, guessCategory, moneyBack, notCounted } from './domain.js';
+import { isEmiPayment } from './emi.js';
 import { matchRepayment } from './friends.js';
 
 export const categoryIcons = [
@@ -34,6 +35,7 @@ const hints = { own: notCounted, back: moneyBack };
 // A matching bill or refund says more about money received than what the same person sent last time.
 export function suggestFor(data, item) {
   const credit = item.type === 'credit';
+  if (isEmiPayment(data, item)) return { categoryId: 'cat-05' };
   const refund = credit && data.transactions.some(({ id }) => id === item.refundOf) && item.refundOf;
   const repayment = credit && !refund && matchRepayment(data, item);
   if (repayment) return repayment;

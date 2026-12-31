@@ -107,10 +107,10 @@ export function Field({ label, value, onChangeText, numeric = false, multiline =
   );
 }
 
-export function Chip({ children, selected = false, onPress, icon }) {
+export function Chip({ children, selected = false, onPress, icon, label = children }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={children} accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, { backgroundColor: selected ? theme.action : 'transparent', borderColor: selected ? theme.action : theme.line }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, { backgroundColor: selected ? theme.action : 'transparent', borderColor: selected ? theme.action : theme.line }]}>
       {icon && <Ionicons name={icon} size={16} color={selected ? theme.onAction : theme.muted} />}
       <Txt size="small" color={selected ? theme.onAction : theme.ink} style={{ fontFamily: 'Inter_500Medium' }}>{children}</Txt>
     </Pressable>

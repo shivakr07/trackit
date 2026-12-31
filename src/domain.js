@@ -158,6 +158,13 @@ export function validateBackup(value) {
     if (typeof want.reason !== 'string') throw new Error('Invalid want-list reason in backup.');
   }
   if (!Array.isArray(value.buckets)) throw new Error('Invalid buckets in backup.');
+  for (const loan of value.loans ?? []) {
+    positiveAmount(loan.amount);
+    if (!loan.id || typeof loan.name !== 'string' || !loan.name || !Number.isInteger(loan.months) || loan.months < 1 || loan.months > 480 || !Number.isFinite(loan.firstDue)) throw new Error('Invalid EMI in backup.');
+  }
+  for (const item of value.family ?? []) {
+    if (!item.id || ['kind', 'name', 'last4', 'place'].some(key => typeof item[key] !== 'string') || !item.name || !['yes', 'no', 'unsure'].includes(item.nominee)) throw new Error('Invalid family list in backup.');
+  }
   for (const item of value.queue ?? []) {
     positiveAmount(item.amount);
     if (!item.id || !['credit', 'debit'].includes(item.type) || !Number.isFinite(item.date) || !allCategories(value).some(category => category.id === item.categoryId)) throw new Error('Invalid waiting payment in backup.');
