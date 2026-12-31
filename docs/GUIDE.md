@@ -1,6 +1,6 @@
 # Trackit guide
 
-How Trackit is set up, how to release a new version, and how to add testers. Last updated 30 December 2026.
+How Trackit is set up, how to release a new version, and how to add testers. Last updated 31 December 2026.
 
 ## Links
 
@@ -15,7 +15,7 @@ How Trackit is set up, how to release a new version, and how to add testers. Las
 
 ## Where things stand
 
-- Version 1.4.1 (version code 6) is live in **internal testing**. Only people on the tester list can install it.
+- Version 1.5.0 (version code 7) is live in **internal testing**. Only people on the tester list can install it.
 - Trackit is not public, and searching the Play Store won't find it.
 - Google's 11 setup tasks and the 14-day closed test have not been started.
 - Until Google reviews the app, its name may show as `com.trackitapp.expenses (unreviewed)`.
