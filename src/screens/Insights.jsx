@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import AiInsights from '../AskAi.jsx';
-import { Bars, ShareBar, shade } from '../charts.jsx';
+import { Bars, ShareBar, rankStyle } from '../charts.jsx';
 import { bucketNames, money } from '../domain.js';
 import { barsOf, periodForPlan, periods, plannedFor, rangeOf, rangeSummary, rangeTitle, spentFor } from '../periods.js';
 import { bucketOf } from '../plan.js';
@@ -68,7 +68,7 @@ export default function Insights({ app }) {
             <Row
               key={slice.key}
               last={index === slices.length - 1}
-              leading={<View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: theme.accent, opacity: shade(index) }} />}
+              leading={<View style={[{ width: 10, height: 10, borderRadius: 2 }, rankStyle(theme, index)]} />}
               title={slice.name}
               trailing={<View style={styles.inline}><Txt size="small" color={theme.muted}>{percent(slice.share)}</Txt><Txt size="strong">{money(slice.amount)}</Txt></View>}
             />
@@ -76,7 +76,7 @@ export default function Insights({ app }) {
         </>
       ) : <Empty icon="pie-chart-outline" text="No spending in this period" />}
       {highest > 0 && (
-        <Section title="Everyday spending" action={<Txt size="small" color={theme.muted}>Without bills</Txt>}>
+        <Section title="Everyday spending" action={<Txt size="small" color={theme.muted}>Without bills, top 3 in red</Txt>}>
           <Bars bars={bars} now={now} label={`Spending without bills. The highest bar is ${money(highest)}.`} />
         </Section>
       )}
