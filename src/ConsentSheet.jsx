@@ -8,7 +8,7 @@ import { Button, Row, Sheet, Txt, radius } from './ui.jsx';
 
 const points = [
   ['notifications-outline', 'What it reads', 'Alerts from payment apps and your messages app'],
-  ['receipt-outline', 'What it keeps', 'Amount, shop or person, date, and spent or received'],
+  ['receipt-outline', 'What it keeps', 'Amount, shop or person, date, bank reference number, and spent or received'],
   ['close-circle-outline', 'What it skips', 'Loan and prize alerts, as many are spam. Add real ones yourself.'],
   ['phone-portrait-outline', 'Where it stays', 'On this phone. It isn\'t sent to anyone.'],
   ['toggle-outline', 'Your choice', 'Turn it off any time in Android settings'],
