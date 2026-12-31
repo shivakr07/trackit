@@ -15,6 +15,13 @@ export const categories = [
   ['cat-12', 'Other', 'ellipsis-horizontal-outline', '#6B7280', false],
 ].map(([id, name, icon, color, essential]) => ({ id, name, icon, color, essential }));
 
+export const allCategories = data => [...categories.slice(0, -1), ...(data.settings.categories || []), categories[categories.length - 1]];
+
+export const withCategory = (item, category) => ({
+  ...item, category_id: category.id, category_name: category.name, category_icon: category.icon,
+  bucket_id: item.type === 'debit' ? (category.essential ? 'essentials' : 'fun') : null,
+});
+
 export const bucketNames = {
   essentials: 'Bills & Essentials', fun: 'Spend Freely', goals: 'Goals', savings: 'Future Me',
 };
@@ -34,8 +41,10 @@ export function positiveAmount(value) {
 }
 
 export function monthSummary(transactions, date = new Date()) {
-  const start = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
-  const end = new Date(date.getFullYear(), date.getMonth() + 1, 1).getTime();
+  return summarize(transactions, new Date(date.getFullYear(), date.getMonth(), 1).getTime(), new Date(date.getFullYear(), date.getMonth() + 1, 1).getTime());
+}
+
+export function summarize(transactions, start, end) {
   const selected = transactions.filter(item => item.transaction_date >= start && item.transaction_date < end);
   let income = 0;
   let spending = 0;
@@ -54,15 +63,6 @@ export function monthSummary(transactions, date = new Date()) {
     count: selected.length,
     byCategory: Object.entries(groups).map(([name, amount]) => ({ name, amount: amount / 100 })).sort((first, second) => second.amount - first.amount),
   };
-}
-
-export function dailySpending(transactions, date = new Date()) {
-  const days = Array(new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()).fill(0);
-  for (const item of transactions) {
-    const when = new Date(item.transaction_date);
-    if (item.type === 'debit' && when.getFullYear() === date.getFullYear() && when.getMonth() === date.getMonth()) days[when.getDate() - 1] += Math.round(item.amount * 100);
-  }
-  return days.map(cents => cents / 100);
 }
 
 // Expects transactions sorted newest first.
@@ -95,17 +95,15 @@ export function guessCategory(merchant, type) {
   return categories.find(category => category.name === name);
 }
 
-export function createTransaction({ amount, type, merchant, categoryId, paymentMode = 'manual', date = Date.now(), smsHash = null }) {
+export function createTransaction({ amount, type, merchant, categoryId, paymentMode = 'manual', date = Date.now(), smsHash = null }, available = categories) {
   if (!['debit', 'credit'].includes(type)) throw new Error('Choose expense or income.');
-  const category = categories.find(item => item.id === categoryId) || guessCategory(merchant, type);
+  const category = available.find(item => item.id === categoryId) || guessCategory(merchant, type);
   const timestamp = Number(date);
   if (!Number.isFinite(timestamp) || Number.isNaN(new Date(timestamp).getTime())) throw new Error('Invalid transaction date.');
-  return {
+  return withCategory({
     id: generateId(), amount: positiveAmount(amount), type, merchant_name: merchant?.trim() || 'Manual transaction',
-    category_id: category.id, category_name: category.name, category_icon: category.icon,
-    payment_mode: paymentMode, bucket_id: type === 'debit' ? (category.essential ? 'essentials' : 'fun') : null,
-    transaction_date: timestamp, sms_hash: smsHash, synced: 0,
-  };
+    payment_mode: paymentMode, transaction_date: timestamp, sms_hash: smsHash, synced: 0,
+  }, category);
 }
 
 export function parseSms(text, date = Date.now()) {
@@ -124,6 +122,9 @@ export function validateBackup(value) {
   if (typeof settings.displayName !== 'string' || typeof settings.onboardingDone !== 'boolean' || !Number.isFinite(settings.monthlyIncome) || settings.monthlyIncome < 0 || allocationValues.some(amount => !Number.isFinite(amount) || amount < 0 || amount > 100) || Math.abs(allocationValues.reduce((total, amount) => total + amount, 0) - 100) > 0.001) throw new Error('Invalid settings in backup.');
   if (settings.bills !== undefined && !(Number.isFinite(settings.bills) && settings.bills >= 0)) throw new Error('Invalid bills in backup.');
   if (settings.savings !== undefined && !(Array.isArray(settings.savings) && settings.savings.every(item => typeof item?.name === 'string' && Number.isFinite(item.amount) && item.amount > 0))) throw new Error('Invalid savings in backup.');
+  if (settings.startDate !== undefined && !(Number.isFinite(settings.startDate) && settings.startDate > 0)) throw new Error('Invalid start date in backup.');
+  if (settings.planPeriod !== undefined && !['week', 'month', 'year'].includes(settings.planPeriod)) throw new Error('Invalid plan period in backup.');
+  if (settings.categories !== undefined && !(Array.isArray(settings.categories) && settings.categories.every(item => typeof item?.id === 'string' && item.id.startsWith('own-') && typeof item.name === 'string' && item.name && typeof item.icon === 'string' && typeof item.essential === 'boolean'))) throw new Error('Invalid categories in backup.');
   const ids = new Set();
   for (const item of value.transactions) {
     positiveAmount(item.amount);
@@ -148,7 +149,7 @@ export function validateBackup(value) {
   if (!Array.isArray(value.buckets)) throw new Error('Invalid buckets in backup.');
   for (const item of value.queue ?? []) {
     positiveAmount(item.amount);
-    if (!item.id || !['credit', 'debit'].includes(item.type) || !Number.isFinite(item.date) || !categories.some(category => category.id === item.categoryId)) throw new Error('Invalid waiting payment in backup.');
+    if (!item.id || !['credit', 'debit'].includes(item.type) || !Number.isFinite(item.date) || !allCategories(value).some(category => category.id === item.categoryId)) throw new Error('Invalid waiting payment in backup.');
   }
   for (const item of value.seen ?? []) {
     if (!item.id || !Number.isFinite(item.date) || !Array.isArray(item.sources) || !Array.isArray(item.captureIds)) throw new Error('Invalid payment history in backup.');

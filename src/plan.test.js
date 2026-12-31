@@ -44,7 +44,7 @@ test('active goal savings are set aside and an impossible plan is rejected', () 
   assert.equal(planAmounts(data).fun, 17000);
   assert.equal(planAmounts({ ...data, goals: [{ ...goal, status: 'paused' }] }).fun, 20000);
   assert.throws(() => savePlan(data, { ...form, bills: '45000' }, now), /more than your salary/);
-  assert.throws(() => savePlan(data, { ...form, savings: [{ name: '', amount: '500' }] }, now), /what each saving is for/);
+  assert.deepEqual(savePlan(data, { ...form, savings: [{ name: '', amount: '500' }] }, now).settings.savings.map(item => [item.name, item.amount]), [['Savings', 500]]);
 });
 
 test('there is no daily amount without a salary, and saved plans pass backup checks', () => {

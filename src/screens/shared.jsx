@@ -1,11 +1,10 @@
 import React from 'react';
 import { View } from 'react-native';
-import { categories, money } from '../domain.js';
+import { money } from '../domain.js';
 import { useTheme } from '../theme.js';
 import { Button, Card, CategoryIcon, Empty, IconButton, Row, Txt, styles } from '../ui.jsx';
 
-const fallback = categories[categories.length - 1];
-export const categoryOf = item => categories.find(category => category.id === item.category_id) || fallback;
+export const iconOf = item => item.category_icon || 'ellipsis-horizontal-outline';
 
 export function CaptureCard({ capture, go, open }) {
   const theme = useTheme();
@@ -39,14 +38,13 @@ export function TransactionList({ items, open, emptyText, showDay = true }) {
   return (
     <View>
       {items.map((item, index) => {
-        const category = categoryOf(item);
         const day = new Date(item.transaction_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
         return (
           <Row
             key={item.id}
             last={index === items.length - 1}
             label={`Edit ${item.merchant_name} transaction`}
-            leading={<CategoryIcon icon={category.icon} />}
+            leading={<CategoryIcon icon={iconOf(item)} />}
             title={item.merchant_name}
             detail={`${item.category_name || 'Other'}${item.group_total ? ' · Group' : ''}${showDay ? ` · ${day}` : ''}`}
             trailing={<Txt size="strong" color={item.type === 'credit' ? theme.green : theme.ink}>{item.type === 'credit' ? '+' : '-'}{money(item.amount)}</Txt>}

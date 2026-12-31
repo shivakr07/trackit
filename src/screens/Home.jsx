@@ -1,18 +1,28 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { money, monthSummary } from '../domain.js';
+import { periodForPlan, plannedFor, rangeOf, spentFor } from '../periods.js';
 import { useTheme } from '../theme.js';
+import { dayText } from '../tracking.js';
 import { Button, Card, Progress, Section, Txt, styles } from '../ui.jsx';
 import { CaptureCard, TransactionList } from './shared.jsx';
 
-function Today({ daily, onPress }) {
+function leftText(data, daily) {
+  const period = data.settings.planPeriod || 'month';
+  const days = daily.daysLeft === 1 ? 'last day' : `${daily.daysLeft} days to go`;
+  if (period === 'month') return `${money(daily.monthLeft)} left this month, ${days}`;
+  const range = rangeOf(periodForPlan[period]);
+  return `${money(Math.floor(Math.max(0, plannedFor(data, 'fun', range) - spentFor(data, 'fun', range))))} left in this ${period}'s plan`;
+}
+
+function Today({ data, daily, onPress }) {
   const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Free to spend today, ${money(daily.left)}. See details`} onPress={onPress} style={({ pressed }) => pressed && { opacity: 0.6 }}>
       <Txt size="small" color={theme.muted}>Free to spend today</Txt>
       <Txt size="display" adjustsFontSizeToFit numberOfLines={1} style={{ marginTop: 4, marginBottom: 14 }}>{money(daily.left)}</Txt>
       <Progress value={daily.allowance ? daily.left / daily.allowance * 100 : 0} />
-      <Txt size="small" color={theme.muted} style={{ marginTop: 10 }}>{daily.daysLeft === 1 ? 'Last day of the month' : `${daily.daysLeft} days left this month`}</Txt>
+      <Txt size="small" color={theme.muted} style={{ marginTop: 10 }}>{leftText(data, daily)}</Txt>
     </Pressable>
   );
 }
@@ -30,12 +40,19 @@ function Figure({ label, value, color }) {
 export default function Home({ app }) {
   const theme = useTheme();
   const { data, open, go, daily } = app;
+  const waiting = data.settings.startDate > Date.now();
   const month = monthSummary(data.transactions);
   const recent = [...data.transactions].sort((first, second) => second.transaction_date - first.transaction_date).slice(0, 5);
   return (
     <>
       <Card style={{ backgroundColor: theme.glass, borderColor: theme.glassLine, padding: 20, marginBottom: 14 }}>
-        {daily ? <Today daily={daily} onPress={() => open('daily', { details: true })} /> : (
+        {daily ? <Today data={data} daily={daily} onPress={() => open('daily', { details: true })} /> : waiting ? (
+          <>
+            <Txt size="small" color={theme.muted}>Tracking starts</Txt>
+            <Txt size="title" style={{ marginTop: 4, marginBottom: 16 }}>{dayText(data.settings.startDate)}</Txt>
+            <Button kind="secondary" onPress={() => open('start')}>Change date</Button>
+          </>
+        ) : (
           <>
             <Txt size="title">Set up your month</Txt>
             <Txt color={theme.muted} style={{ marginTop: 4, marginBottom: 18 }}>See what you can spend each day.</Txt>

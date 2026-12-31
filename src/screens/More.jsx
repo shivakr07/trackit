@@ -5,6 +5,7 @@ import { finishWant, setTheme } from '../actions.js';
 import { exportBackup, pickBackup } from '../backup.js';
 import { cooldown, money } from '../domain.js';
 import { themeOptions, useTheme } from '../theme.js';
+import { dayText } from '../tracking.js';
 import { Button, Card, Empty, Row, Section, Segmented, Txt, styles } from '../ui.jsx';
 
 function MenuIcon({ name }) {
@@ -20,7 +21,7 @@ function Chevron() {
 export function More({ app }) {
   const theme = useTheme();
   const { data, go, open } = app;
-  const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['settings', 'Settings', 'Theme and backup', 'settings-outline'], ['about', 'About', 'Privacy and your data', 'shield-checkmark-outline']];
+  const pages = [['group', 'Group spend', 'Full bills and your share', 'people-outline'], ['wants', 'Want list', 'Wait 48 hours before buying', 'cart-outline'], ['subscriptions', 'Subscriptions', 'Payments that repeat', 'repeat-outline'], ['categories', 'Categories', 'Add your own', 'pricetags-outline'], ['settings', 'Settings', 'Theme, start date and backup', 'settings-outline'], ['about', 'About', 'Privacy and your data', 'shield-checkmark-outline']];
   return (
     <>
       <View>
@@ -34,7 +35,7 @@ export function More({ app }) {
 
 export function Settings({ app }) {
   const theme = useTheme();
-  const { data, run, open, notify } = app;
+  const { data, all, run, open, notify } = app;
   const [busy, setBusy] = useState(false);
   const attempt = async operation => {
     setBusy(true);
@@ -48,10 +49,14 @@ export function Settings({ app }) {
           <Txt size="small" color={theme.muted}>Device follows your phone's light or dark setting.</Txt>
         </Card>
       </Section>
+      <Section title="Tracking">
+        <Row title="Start date" detail={data.settings.startDate ? `From ${dayText(data.settings.startDate)}` : 'Every payment'} trailing={<Chevron />} onPress={() => open('start')} label="Start date" />
+        <Row last title="Reset" detail="Delete payments or everything" trailing={<Chevron />} onPress={() => open('reset')} label="Reset" />
+      </Section>
       <Section title="Backup">
         <Card style={{ gap: 12 }}>
           <Txt size="small" color={theme.muted}>Backup files are not encrypted. Keep them private.</Txt>
-          <Button disabled={busy} icon="download-outline" onPress={() => attempt(async () => { await exportBackup(data); notify('Backup exported.'); })}>Export backup</Button>
+          <Button disabled={busy} icon="download-outline" onPress={() => attempt(async () => { await exportBackup(all); notify('Backup exported.'); })}>Export backup</Button>
           <Button disabled={busy} kind="secondary" icon="folder-open-outline" onPress={() => attempt(async () => { const backup = await pickBackup(); if (backup) open('restore', { backup }); })}>Restore backup</Button>
         </Card>
       </Section>

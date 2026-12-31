@@ -1,4 +1,5 @@
-import { categories, cooldown, createTransaction, generateId, parseSms, positiveAmount } from './domain.js';
+import { learnedCategory, refreshSuggestions } from './categories.js';
+import { allCategories, cooldown, createTransaction, generateId, parseSms, positiveAmount, withCategory } from './domain.js';
 import { withGroup } from './group.js';
 
 const requireText = (value, message) => {
@@ -8,26 +9,30 @@ const requireText = (value, message) => {
 };
 
 export function addTransaction(data, form) {
-  return { ...data, transactions: [withGroup(createTransaction(form), form.group), ...data.transactions] };
+  return { ...data, transactions: [withGroup(createTransaction(form, allCategories(data)), form.group), ...data.transactions] };
 }
 
 export function importMessage(data, text) {
   const parsed = parseSms(text || '');
   if (!parsed) throw new Error('No completed payment found in this message.');
   if (data.transactions.some(item => item.sms_hash === parsed.sms_hash)) throw new Error('This message has already been imported.');
-  return { ...data, transactions: [parsed, ...data.transactions] };
+  const learned = learnedCategory(data, parsed.merchant_name, parsed.type);
+  return { ...data, transactions: [learned ? withCategory(parsed, learned) : parsed, ...data.transactions] };
 }
 
 export function changeCategory(data, id, categoryId, group = null) {
-  const category = categories.find(item => item.id === categoryId);
+  const saved = data.transactions.find(item => item.id === id);
+  const category = allCategories(data).find(item => item.id === categoryId)
+    || (saved?.category_id === categoryId && { id: categoryId, name: saved.category_name, icon: saved.category_icon, essential: saved.bucket_id === 'essentials' });
   if (!category) throw new Error('Choose a category.');
-  return {
+  return refreshSuggestions({
     ...data,
-    transactions: data.transactions.map(item => item.id !== id ? item : {
-      ...withGroup(item, group), category_id: category.id, category_name: category.name, category_icon: category.icon,
-      bucket_id: item.type === 'debit' ? (category.essential ? 'essentials' : 'fun') : null, synced: 0,
+    transactions: data.transactions.map(item => {
+      if (item.id !== id) return item;
+      const { split, ...plain } = item;
+      return { ...withCategory(withGroup(plain, group), category), synced: 0 };
     }),
-  };
+  });
 }
 
 export const removeTransaction = (data, id) => ({ ...data, transactions: data.transactions.filter(item => item.id !== id) });

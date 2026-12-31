@@ -4,7 +4,7 @@ import { money } from '../domain.js';
 import { groupSummary } from '../group.js';
 import { useTheme } from '../theme.js';
 import { Card, CategoryIcon, Empty, Row, Section, Txt, styles } from '../ui.jsx';
-import { MonthPicker, categoryOf } from './shared.jsx';
+import { MonthPicker, iconOf } from './shared.jsx';
 
 export default function GroupSpend({ app }) {
   const theme = useTheme();
@@ -24,8 +24,7 @@ export default function GroupSpend({ app }) {
       <Section title="Group expenses">
         <View>
           {items.length ? items.map((item, index) => {
-            const category = categoryOf(item);
-            return <Row key={item.id} last={index === items.length - 1} leading={<CategoryIcon icon={category.icon} />} title={item.merchant_name} detail={`${item.group_people ? `${item.group_people} people · ` : ''}Your share ${money(item.amount)}`} trailing={money(item.group_total)} onPress={() => open('detail', { item })} label={`Edit ${item.merchant_name} transaction`} />;
+            return <Row key={item.id} last={index === items.length - 1} leading={<CategoryIcon icon={iconOf(item)} />} title={item.merchant_name} detail={`${item.group_people ? `${item.group_people} people · ` : ''}Your share ${money(item.amount)}`} trailing={money(item.group_total)} onPress={() => open('detail', { item })} label={`Edit ${item.merchant_name} transaction`} />;
           }) : <Empty icon="people-outline" text="No group expenses this month" />}
         </View>
       </Section>

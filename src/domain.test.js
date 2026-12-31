@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { positiveAmount, monthSummary, dailySpending, groupByDay, parseSms, createTransaction, validateBackup } from './domain.js';
+import { positiveAmount, monthSummary, groupByDay, parseSms, createTransaction, validateBackup } from './domain.js';
+import { barsOf, rangeOf } from './periods.js';
 
 test('daily spending and day groups count expenses only, in the right day', () => {
   const at = (day, hour, amount, type = 'debit') => ({ amount, type, transaction_date: new Date(2026, 11, day, hour).getTime() });
   const rows = [at(31, 23, 5), at(2, 20, 0.1), at(2, 0, 0.2), at(1, 9, 50, 'credit')];
-  const days = dailySpending([...rows, { amount: 9, type: 'debit', transaction_date: new Date(2027, 0, 2).getTime() }], new Date(2026, 11, 10));
+  const days = barsOf([...rows, { amount: 9, type: 'debit', transaction_date: new Date(2027, 0, 2).getTime() }], rangeOf('1M', 0, new Date(2026, 11, 10))).map(bar => bar.amount);
   assert.equal(days.length, 31);
   assert.deepEqual([days[0], days[1], days[30]], [0, 0.3, 5]);
   assert.deepEqual(groupByDay(rows).map(group => [new Date(group.day).getDate(), group.items.length, group.spent]), [[31, 1, 5], [2, 2, 0.3], [1, 1, 0]]);

@@ -14,14 +14,20 @@ export function planAmounts({ settings, goals }) {
   return { salary: salary / 100, essentials: essentials / 100, savings: savings / 100, goals: goalSavings / 100, fun: (salary - essentials - savings - goalSavings) / 100 };
 }
 
+const perMonth = { week: 52 / 12, month: 1, year: 1 / 12 };
+export const toMonthly = (value, period) => Math.round(value * perMonth[period] * 100) / 100;
+// Whole rupees, so ₹1,00,000 a year doesn't come back as ₹99,999.96.
+export const fromMonthly = (value, period) => period === 'month' ? value : Math.round(value / perMonth[period]);
+
 export function savePlan(data, form, now = new Date()) {
+  const period = form.period || 'month';
+  const monthly = value => toMonthly(positiveAmount(value), period);
   const savings = form.savings.filter(item => item.name.trim() || String(item.amount).trim()).map(item => {
-    if (!item.name.trim()) throw new Error('Say what each saving is for.');
-    return { id: item.id || generateId(), name: item.name.trim(), amount: positiveAmount(item.amount) };
+    return { id: item.id || generateId(), name: item.name.trim() || 'Savings', amount: monthly(item.amount) };
   });
   const settings = {
-    ...data.settings, displayName: form.displayName.trim() || 'Friend', monthlyIncome: positiveAmount(form.salary),
-    bills: Number(form.bills || 0) === 0 ? 0 : positiveAmount(form.bills), savings, onboardingDone: true,
+    ...data.settings, displayName: form.displayName.trim() || 'Friend', monthlyIncome: monthly(form.salary), planPeriod: period,
+    bills: Number(form.bills || 0) === 0 ? 0 : monthly(form.bills), savings, onboardingDone: true,
   };
   const plan = planAmounts({ ...data, settings });
   if (plan.fun < 0) throw new Error('Bills and savings come to more than your salary.');
@@ -38,30 +44,36 @@ export function dailyAllowance(data, now = new Date()) {
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const start = data.settings.startDate || 0;
+  if (start >= tomorrow) return null;
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const startDay = start > monthStart ? new Date(start).getDate() : 1;
   const spent = (bucket, from, to) => sum(data.transactions.filter(item => item.type === 'debit' && bucketOf(item) === bucket && item.transaction_date >= from && item.transaction_date < to).map(item => cents(item.amount)));
   const bills = Math.max(cents(plan.essentials), spent('essentials', monthStart, tomorrow));
   const spentBefore = spent('fun', monthStart, today);
   const spentToday = spent('fun', today, tomorrow);
   const saving = cents(plan.savings) + cents(plan.goals);
-  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
-  const pool = cents(plan.salary) - saving - bills - spentBefore;
+  const daysLeft = days - now.getDate() + 1;
+  // Days before tracking began take their even share, so a late start doesn't free up the whole month.
+  const beforeStart = Math.round(Math.max(0, cents(plan.salary) - saving - bills) * (startDay - 1) / days);
+  const pool = cents(plan.salary) - saving - bills - beforeStart - spentBefore;
   // Whole rupees, rounded down so the days never add up to more than the pool.
   const allowance = Math.max(0, Math.floor(pool / daysLeft / 100) * 100);
   return {
-    salary: plan.salary, saving: saving / 100, bills: bills / 100, spentBefore: spentBefore / 100, daysLeft,
+    salary: plan.salary, saving: saving / 100, bills: bills / 100, spentBefore: spentBefore / 100, daysLeft, startDay, beforeStart: beforeStart / 100, monthLeft: Math.max(0, pool - spentToday) / 100,
     allowance: allowance / 100, spentToday: spentToday / 100, left: Math.max(0, allowance - spentToday) / 100, short: Math.max(0, -pool) / 100,
   };
 }
 
 // Compares spending with an even pace through the month: 1 is well under, 5 is well over.
 export function spendingLevel(daily, now = new Date()) {
-  const free = daily.salary - daily.saving - daily.bills;
+  const free = daily.salary - daily.saving - daily.bills - daily.beforeStart;
   const spent = daily.spentBefore + daily.spentToday;
   if (spent > free) return 5;
   if (!spent) return 1;
-  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - daily.startDay + 1;
   // Counts at least three days so one early purchase doesn't look like overspending.
-  const pace = spent / (free * Math.max(3, now.getDate()) / days);
+  const pace = spent / (free * Math.min(days, Math.max(3, now.getDate() - daily.startDay + 1)) / days);
   const limits = [0.5, 0.8, 1, 1.25];
   const index = limits.findIndex(limit => pace <= limit);
   return index < 0 ? 5 : index + 1;

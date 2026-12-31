@@ -1,23 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import AiInsights from '../AskAi.jsx';
-import { DayBars, ShareBar, shade } from '../charts.jsx';
-import { bucketNames, dailySpending, money } from '../domain.js';
+import { Bars, ShareBar, shade } from '../charts.jsx';
+import { bucketNames, money } from '../domain.js';
+import { barsOf, periodForPlan, periods, plannedFor, rangeOf, rangeSummary, rangeTitle, spentFor } from '../periods.js';
 import { bucketOf } from '../plan.js';
 import { useTheme } from '../theme.js';
-import { Empty, IconButton, Progress, Row, Section, Txt, styles } from '../ui.jsx';
-import { MonthPicker } from './shared.jsx';
+import { Empty, IconButton, Progress, Row, Section, Segmented, Txt, styles } from '../ui.jsx';
 
-function MonthlyPlan({ app }) {
+function Plan({ app, title, range }) {
   const theme = useTheme();
-  const { allocation, spent, open } = app;
-  const setAside = allocation('savings') + allocation('goals');
+  const { data, open } = app;
+  const setAside = plannedFor(data, 'savings', range) + plannedFor(data, 'goals', range);
   return (
-    <Section title="Monthly plan" action={<View style={{ marginRight: -13 }}><IconButton icon="options-outline" label="Edit plan" onPress={() => open('profile')} /></View>}>
+    <Section title={title} action={<View style={{ marginRight: -13 }}><IconButton icon="options-outline" label="Edit plan" onPress={() => open('profile')} /></View>}>
       <View style={{ gap: 18 }}>
         {['essentials', 'fun'].map(type => {
-          const limit = allocation(type);
-          const used = spent(type);
+          const limit = plannedFor(data, type, range);
+          const used = spentFor(data, type, range);
           const over = used > limit;
           return (
             <View key={type} style={{ gap: 8 }}>
@@ -29,7 +29,7 @@ function MonthlyPlan({ app }) {
             </View>
           );
         })}
-        {setAside > 0 && <View style={[styles.inline, { justifyContent: 'space-between' }]}><Txt size="strong">Savings</Txt><Txt size="small" color={theme.muted}>{money(setAside)}</Txt></View>}
+        {setAside > 0 && <View style={[styles.inline, { justifyContent: 'space-between' }]}><Txt size="strong">Kept aside to save</Txt><Txt size="small" color={theme.muted}>{money(setAside)}</Txt></View>}
       </View>
     </Section>
   );
@@ -37,17 +37,25 @@ function MonthlyPlan({ app }) {
 
 export default function Insights({ app }) {
   const theme = useTheme();
-  const { data, summary, date, setDate } = app;
+  const { data } = app;
+  const [period, setPeriod] = useState(periodForPlan[data.settings.planPeriod || 'month']);
+  const [offset, setOffset] = useState(0);
   const now = new Date();
-  const thisMonth = date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  const range = rangeOf(period, offset, now);
+  const summary = rangeSummary(data.transactions, range);
   // Rent and bills would flatten every other bar.
-  const days = dailySpending(data.transactions.filter(item => bucketOf(item) === 'fun'), date);
-  const highest = Math.max(...days);
+  const bars = barsOf(data.transactions.filter(item => bucketOf(item) === 'fun'), range);
+  const highest = Math.max(...bars.map(bar => bar.amount));
   const slices = summary.byCategory.map(item => ({ ...item, key: item.name, share: item.amount / summary.spending }));
   const percent = share => share < 0.01 ? 'Under 1%' : `${Math.round(share * 100)}%`;
   return (
     <>
-      <MonthPicker date={date} setDate={setDate} />
+      <Segmented label="Period" options={Object.entries(periods).map(([key, { name }]) => [key, key, name])} value={period} onChange={value => { setPeriod(value); setOffset(0); }} />
+      <View style={[styles.inline, { justifyContent: 'space-between', marginHorizontal: -13, marginVertical: 6 }]}>
+        <IconButton icon="chevron-back" label="Earlier" onPress={() => setOffset(offset - 1)} />
+        <Txt size="strong">{rangeTitle(range)}</Txt>
+        <IconButton icon="chevron-forward" label="Later" onPress={() => setOffset(offset + 1)} />
+      </View>
       {slices.length ? (
         <>
           <Txt size="small" color={theme.muted} style={{ marginTop: 8 }}>Spent</Txt>
@@ -66,14 +74,14 @@ export default function Insights({ app }) {
             />
           ))}
         </>
-      ) : <Empty icon="pie-chart-outline" text="No spending this month" />}
+      ) : <Empty icon="pie-chart-outline" text="No spending in this period" />}
       {highest > 0 && (
         <Section title="Everyday spending" action={<Txt size="small" color={theme.muted}>Without bills</Txt>}>
-          <DayBars days={days} today={thisMonth ? now.getDate() : 0} label={`Daily spending without bills. Highest was ${money(highest)} on day ${days.indexOf(highest) + 1}.`} />
+          <Bars bars={bars} now={now} label={`Spending without bills. The highest bar is ${money(highest)}.`} />
         </Section>
       )}
-      <MonthlyPlan app={app} />
-      <AiInsights app={app} />
+      <Plan app={app} title={periods[period].plan} range={range} />
+      <AiInsights app={app} range={range} />
     </>
   );
 }

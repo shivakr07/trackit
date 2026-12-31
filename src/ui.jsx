@@ -110,7 +110,7 @@ export function Field({ label, value, onChangeText, numeric = false, multiline =
 export function Chip({ children, selected = false, onPress, icon }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, { backgroundColor: selected ? theme.action : 'transparent', borderColor: selected ? theme.action : theme.line }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={children} accessibilityState={{ selected }} onPress={onPress} style={[styles.chip, { backgroundColor: selected ? theme.action : 'transparent', borderColor: selected ? theme.action : theme.line }]}>
       {icon && <Ionicons name={icon} size={16} color={selected ? theme.onAction : theme.muted} />}
       <Txt size="small" color={selected ? theme.onAction : theme.ink} style={{ fontFamily: 'Inter_500Medium' }}>{children}</Txt>
     </Pressable>
@@ -121,8 +121,8 @@ export function Segmented({ options, value, onChange, label }) {
   const theme = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, { backgroundColor: theme.field }]}>
-      {options.map(([key, text]) => (
-        <Pressable key={key} accessibilityRole="radio" accessibilityLabel={text} accessibilityState={{ checked: value === key }} onPress={() => onChange(key)} style={[styles.segment, value === key && { backgroundColor: theme.raised }]}>
+      {options.map(([key, text, name = text]) => (
+        <Pressable key={key} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: value === key }} onPress={() => onChange(key)} style={[styles.segment, value === key && { backgroundColor: theme.raised }]}>
           <Txt size="small" color={value === key ? theme.ink : theme.muted} style={{ fontFamily: 'Inter_500Medium', textAlign: 'center' }}>{text}</Txt>
         </Pressable>
       ))}
@@ -182,7 +182,7 @@ export const styles = StyleSheet.create({
   input: { minHeight: 52, borderRadius: radius, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, fontFamily: 'Inter_400Regular' },
   chip: { minHeight: 42, borderRadius: radius, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 7 },
   segmented: { flexDirection: 'row', borderRadius: radius, padding: 3 },
-  segment: { flex: 1, minHeight: 42, borderRadius: 4, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, minHeight: 42, borderRadius: 4, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   track: { height: 4, borderRadius: 2, overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2 },
   empty: { minHeight: 140, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 },

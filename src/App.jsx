@@ -8,11 +8,11 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Ionicons } from '@expo/vector-icons';
 import paymentListener from '../modules/payment-listener';
-import { monthSummary } from './domain.js';
-import { bucketOf, dailyAllowance, planAmounts } from './plan.js';
+import { dailyAllowance } from './plan.js';
 import { ingest } from './queue.js';
 import { loadData, saveData } from './storage';
 import { ThemeContext, resolveTheme, useTheme } from './theme.js';
+import { tracked } from './tracking.js';
 import { IconButton, Txt, radius, styles as shared } from './ui.jsx';
 import Glow from './Glow.jsx';
 import Sheets from './Sheets.jsx';
@@ -23,16 +23,19 @@ import Goals from './screens/Goals.jsx';
 import GroupSpend from './screens/GroupSpend.jsx';
 import About from './screens/About.jsx';
 import Privacy from './screens/Privacy.jsx';
+import Categories from './screens/Categories.jsx';
 import { More, Settings, Subscriptions, Wants } from './screens/More.jsx';
 
 const tabs = [['home', 'Home', 'home'], ['activity', 'Activity', 'receipt'], ['insights', 'Insights', 'bar-chart'], ['goals', 'Goals', 'flag'], ['more', 'More', 'grid']];
 const screens = {
   home: ['Trackit', Home], activity: ['Activity', Activity], insights: ['Insights', Insights], goals: ['Goals', Goals], more: ['More', More],
-  group: ['Group spend', GroupSpend], wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], settings: ['Settings', Settings], about: ['About', About], privacy: ['Privacy policy', Privacy],
+  group: ['Group spend', GroupSpend], wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], categories: ['Categories', Categories], settings: ['Settings', Settings], about: ['About', About], privacy: ['Privacy policy', Privacy],
 };
 
-function Shell({ data, commit, capture }) {
+function Shell({ data: all, commit, capture }) {
   const theme = useTheme();
+  const data = tracked(all);
+  const daily = dailyAllowance(data);
   const [screen, setScreen] = useState('home');
   const [date, setDate] = useState(new Date());
   const [sheet, setSheet] = useState(null);
@@ -57,7 +60,7 @@ function Shell({ data, commit, capture }) {
       reviewed.current = capture;
       greeted.current = capture.visit;
       setSheet({ kind: 'review' });
-    } else if (data.settings.monthlyIncome > 0 && greeted.current !== capture.visit) {
+    } else if (daily && greeted.current !== capture.visit) {
       greeted.current = capture.visit;
       setSheet({ kind: 'daily' });
     }
@@ -65,15 +68,10 @@ function Shell({ data, commit, capture }) {
 
   const inMonth = value => value.getMonth() === date.getMonth() && value.getFullYear() === date.getFullYear();
   const monthly = data.transactions.filter(item => inMonth(new Date(item.transaction_date))).sort((first, second) => second.transaction_date - first.transaction_date);
-  const plan = planAmounts(data);
   const app = {
-    data, date, setDate, monthly, go, capture, notify: setNotice,
-    summary: monthSummary(data.transactions, date),
-    daily: dailyAllowance(data),
+    data, all, daily, date, setDate, monthly, go, capture, notify: setNotice,
     open: (kind, values = {}) => setSheet({ kind, ...values }),
     run: operation => { try { commit(operation); } catch (failure) { setNotice(failure.message); } },
-    spent: type => monthly.filter(item => item.type === 'debit' && bucketOf(item) === type).reduce((total, item) => total + Math.round(item.amount * 100), 0) / 100,
-    allocation: type => (inMonth(new Date()) ? null : data.buckets.find(bucket => bucket.type === type && bucket.month === date.getMonth() + 1 && bucket.year === date.getFullYear())?.allocated_amount) ?? Math.max(0, plan[type]),
   };
   const [title, Screen] = screens[screen];
 
@@ -110,7 +108,7 @@ function Shell({ data, commit, capture }) {
           })}
         </View>
       </View>
-      <Sheets sheet={sheet} data={data} commit={commit} notify={setNotice} onClose={() => setSheet(null)} />
+      <Sheets sheet={sheet} data={data} all={all} commit={commit} notify={setNotice} onClose={() => setSheet(null)} />
     </SafeAreaView>
   );
 }

@@ -1,42 +1,58 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { money } from './domain.js';
-import { dailyAllowance, messageFor, planAmounts, savePlan, spendingLevel } from './plan.js';
+import { dailyAllowance, fromMonthly, messageFor, planAmounts, savePlan, spendingLevel, toMonthly } from './plan.js';
 import { useTheme } from './theme.js';
-import { Button, Field, IconButton, Row, Sheet, Txt, styles } from './ui.jsx';
+import { Button, Field, IconButton, Row, Segmented, Sheet, Txt, styles } from './ui.jsx';
 
 const number = value => Number(String(value).replaceAll(',', '')) || 0;
+
+function convert(form, period) {
+  if (form.period === period) return form;
+  const change = value => number(value) ? String(fromMonthly(toMonthly(number(value), form.period), period)) : value;
+  return { ...form, period, salary: change(form.salary), bills: change(form.bills), savings: form.savings.map(item => ({ ...item, amount: change(item.amount) })) };
+}
 
 export function PlanSheet({ data, commit, onClose }) {
   const theme = useTheme();
   const { settings } = data;
   const plan = planAmounts(data);
-  const [form, setForm] = useState(() => ({
-    displayName: settings.displayName, salary: settings.monthlyIncome ? String(settings.monthlyIncome) : '', bills: plan.salary ? String(plan.essentials) : '',
-    savings: settings.savings?.length ? settings.savings.map(item => ({ ...item, amount: String(item.amount) })) : [{ name: '', amount: plan.savings ? String(plan.savings) : '' }],
+  const saved = settings.planPeriod || 'month';
+  const show = value => String(fromMonthly(value, saved));
+  // The figures as last typed, so switching periods back and forth never rounds them away.
+  const [typed, setTyped] = useState(() => ({
+    period: saved, displayName: settings.displayName, salary: settings.monthlyIncome ? show(settings.monthlyIncome) : '', bills: plan.salary ? show(plan.essentials) : '',
+    savings: settings.savings?.length ? settings.savings.map(item => ({ ...item, amount: show(item.amount) })) : [{ name: '', amount: plan.savings ? show(plan.savings) : '' }],
   }));
+  const [period, setPeriod] = useState(saved);
+  const form = convert(typed, period);
+  const goals = fromMonthly(plan.goals, period);
   const [error, setError] = useState('');
-  const set = key => value => { setError(''); setForm(previous => ({ ...previous, [key]: value })); };
+  const set = key => value => { setError(''); setTyped({ ...form, [key]: value }); };
   const setSaving = (index, key) => value => set('savings')(form.savings.map((item, position) => position === index ? { ...item, [key]: value } : item));
-  const free = number(form.salary) - number(form.bills) - plan.goals - form.savings.reduce((total, item) => total + number(item.amount), 0);
+  const saving = goals + form.savings.reduce((total, item) => total + number(item.amount), 0);
+  const free = number(form.salary) - number(form.bills) - saving;
   const save = () => { try { commit(current => savePlan(current, form)); onClose(); } catch (failure) { setError(failure.message); } };
   return (
-    <Sheet visible title="Your monthly plan" onClose={onClose} footer={<Button onPress={save}>Save plan</Button>}>
+    <Sheet visible title="Your plan" onClose={onClose} footer={<Button onPress={save}>Save plan</Button>}>
+      <View style={{ marginBottom: 16 }}><Segmented label="Plan by" options={[['week', 'Weekly'], ['month', 'Monthly'], ['year', 'Yearly']]} value={period} onChange={value => { setError(''); setPeriod(value); }} /></View>
       <Field label="Your name" value={form.displayName} onChangeText={set('displayName')} />
-      <Field label="Monthly salary" numeric value={form.salary} onChangeText={set('salary')} placeholder="₹0" />
-      <Field label="Bills and essentials each month" numeric value={form.bills} onChangeText={set('bills')} placeholder="₹0" hint="Rent, groceries, phone, health" />
-      <Txt size="heading" style={{ marginBottom: 12 }}>What are you saving for?</Txt>
+      <Field label={`Salary or income each ${period}`} numeric value={form.salary} onChangeText={set('salary')} placeholder="₹0" />
+      <Field label={`Bills and essentials each ${period}`} numeric value={form.bills} onChangeText={set('bills')} placeholder="₹0" hint="Rent, groceries, phone, health" />
+      <Txt size="heading">How much do you want to save?</Txt>
+      <Txt size="small" color={theme.muted} style={{ marginTop: 2, marginBottom: 12 }}>Trackit keeps this aside, so it isn't part of your spending money.</Txt>
       {form.savings.map((item, index) => (
         <View key={item.id || index} style={[styles.inline, { alignItems: 'flex-end' }]}>
-          <View style={styles.grow}><Field label="Saving for" value={item.name} onChangeText={setSaving(index, 'name')} placeholder="Anything you like" /></View>
-          <View style={{ width: 110 }}><Field label="Each month" numeric value={item.amount} onChangeText={setSaving(index, 'amount')} placeholder="₹0" /></View>
+          <View style={styles.grow}><Field label={`Save each ${period}`} numeric value={item.amount} onChangeText={setSaving(index, 'amount')} placeholder="₹0" /></View>
+          <View style={styles.grow}><Field label="What for? (optional)" value={item.name} onChangeText={setSaving(index, 'name')} placeholder="Trip, phone" /></View>
           {form.savings.length > 1 && <View style={{ marginBottom: 18 }}><IconButton icon="trash-outline" label={`Remove ${item.name || 'saving'}`} onPress={() => set('savings')(form.savings.filter((_, position) => position !== index))} /></View>}
         </View>
       ))}
-      <Button kind="secondary" icon="add" onPress={() => set('savings')([...form.savings, { name: '', amount: '' }])}>Add another saving</Button>
+      <Button kind="secondary" icon="add" onPress={() => set('savings')([...form.savings, { name: '', amount: '' }])}>Save for something else too</Button>
       <View style={{ marginTop: 18 }}>
-        {plan.goals > 0 && <Row title="Monthly savings from Goals" trailing={money(plan.goals)} />}
-        <Row last title="Free to spend this month" trailing={<Txt size="strong" color={free < 0 ? theme.red : theme.green}>{money(free)}</Txt>} />
+        {plan.goals > 0 && <Row title="For your goals" trailing={money(goals)} />}
+        <Row title={`You save each ${period}`} trailing={money(saving)} />
+        <Row last title={`You can spend each ${period}`} trailing={<Txt size="strong" color={free < 0 ? theme.red : theme.green}>{money(free)}</Txt>} />
       </View>
       {error !== '' && <Txt accessibilityRole="alert" color={theme.red} style={{ marginBottom: 8 }}>{error}</Txt>}
     </Sheet>
@@ -58,9 +74,10 @@ export function DailySheet({ data, details = false, onClose }) {
       {expanded && (
         <>
           {daily.short > 0 && <Row title="Over this month's plan" trailing={<Txt size="strong" color={theme.red}>{money(daily.short)}</Txt>} />}
-          <Row title="Salary" trailing={money(daily.salary)} />
-          <Row title="Savings" trailing={`-${money(daily.saving)}`} />
+          <Row title="Salary this month" trailing={money(daily.salary)} />
+          <Row title="Kept aside to save" trailing={`-${money(daily.saving)}`} />
           <Row title="Bills" trailing={`-${money(daily.bills)}`} />
+          {daily.beforeStart > 0 && <Row title="Days before you started" trailing={`-${money(daily.beforeStart)}`} />}
           <Row title="Spent before today" trailing={`-${money(daily.spentBefore)}`} />
           <Row title={daily.daysLeft === 1 ? '1 day left' : `${daily.daysLeft} days left`} trailing={`${money(daily.allowance)} a day`} last={!daily.spentToday && !data.queue.length} />
           {daily.spentToday > 0 && <Row last={!data.queue.length} title="Spent today" trailing={`-${money(daily.spentToday)}`} />}

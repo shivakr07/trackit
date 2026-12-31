@@ -1,4 +1,5 @@
-import { generateId, guessCategory } from './domain.js';
+import { refreshSuggestions } from './categories.js';
+import { generateId } from './domain.js';
 import { readPayment } from './messages.js';
 
 const samePaymentWindow = 10 * 60 * 1000;
@@ -13,7 +14,7 @@ export function ingest(data, captures, now = Date.now()) {
   const queue = [...data.queue];
   const seen = data.seen.filter(item => item.date > now - rememberFor);
   for (const capture of [...captures].sort((first, second) => first.postedAt - second.postedAt)) {
-    if (seen.some(item => item.captureIds.includes(capture.id))) continue;
+    if (capture.postedAt < (data.settings.startDate || 0) || seen.some(item => item.captureIds.includes(capture.id))) continue;
     const payment = readPayment(capture.text);
     if (!payment) continue;
     const source = sourceName(capture.source);
@@ -24,14 +25,12 @@ export function ingest(data, captures, now = Date.now()) {
       const known = seen[index];
       seen[index] = { ...known, sources: [...known.sources, source], captureIds: [...known.captureIds, capture.id] };
       const waiting = queue.findIndex(item => item.id === known.id);
-      if (waiting >= 0 && !queue[waiting].merchant && payment.merchant) {
-        queue[waiting] = { ...queue[waiting], merchant: payment.merchant, categoryId: guessCategory(payment.merchant, payment.type).id };
-      }
+      if (waiting >= 0 && !queue[waiting].merchant && payment.merchant) queue[waiting] = { ...queue[waiting], merchant: payment.merchant };
       continue;
     }
     const id = generateId();
     seen.push({ id, amount: payment.amount, type: payment.type, date: capture.postedAt, sources: [source], captureIds: [capture.id] });
-    queue.push({ id, ...payment, source, date: capture.postedAt, categoryId: guessCategory(payment.merchant, payment.type).id });
+    queue.push({ id, ...payment, source, date: capture.postedAt });
   }
-  return { ...data, queue, seen };
+  return refreshSuggestions({ ...data, queue, seen });
 }

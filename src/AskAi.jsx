@@ -7,7 +7,7 @@ import { useTheme } from './theme.js';
 import { Button, Card, Chip, Field, Section, Segmented, Txt, styles } from './ui.jsx';
 
 const prompts = [
-  ['Review my month', 'Give me the three most useful insights about my spending this month, compared with earlier months where possible.'],
+  ['Review my spending', 'Give me the three most useful insights about my spending in the selected period, compared with earlier months where possible.'],
   ['Plan my days', 'Make a simple day-by-day spending plan for the rest of this month that protects my savings.'],
   ['Where can I save?', 'Show the easiest places to cut my spending and roughly how much each would save.'],
 ];
@@ -23,7 +23,7 @@ async function openOverTrackit(url, toolbarColor) {
   await WebBrowser.openBrowserAsync(url, options);
 }
 
-export default function AiInsights({ app }) {
+export default function AiInsights({ app, range }) {
   const theme = useTheme();
   const [choice, setChoice] = useState(0);
   const [question, setQuestion] = useState('');
@@ -35,7 +35,7 @@ export default function AiInsights({ app }) {
     setError('');
     setCopied('');
     try {
-      await Clipboard.setStringAsync(buildPrompt(app.data, custom || prompts[choice][1], names === 'yes'));
+      await Clipboard.setStringAsync(buildPrompt(app.data, custom || prompts[choice][1], names === 'yes', new Date(), range));
       setCopied(name);
       await openOverTrackit(url, theme.card);
     } catch {
