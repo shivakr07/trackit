@@ -1,4 +1,5 @@
-import { allCategories, categories, generateId, guessCategory } from './domain.js';
+import { likelyReturn } from './counting.js';
+import { allCategories, categories, generateId, guessCategory, moneyBack, notCounted } from './domain.js';
 
 export const categoryIcons = [
   'pricetag-outline', 'heart-outline', 'paw-outline', 'barbell-outline', 'airplane-outline', 'gift-outline',
@@ -27,8 +28,19 @@ export function learnedCategory(data, merchant, type) {
 
 export const suggestCategory = (data, merchant, type) => learnedCategory(data, merchant, type) || guessCategory(merchant, type);
 
+const hints = { own: notCounted, back: moneyBack };
+
+// A matching bill or refund says more about money received than what the same person sent last time.
+export function suggestFor(data, item) {
+  const credit = item.type === 'credit';
+  const link = credit && (data.transactions.some(({ id }) => id === item.refundOf) ? item.refundOf : likelyReturn(data, item));
+  if (link) return { categoryId: moneyBack, forId: link };
+  const hinted = hints[item.hint];
+  return { categoryId: (credit && hinted) || learnedCategory(data, item.merchant, item.type)?.id || hinted || guessCategory(item.merchant, item.type).id };
+}
+
 export const refreshSuggestions = data => ({
-  ...data, queue: data.queue.map(item => ({ ...item, categoryId: suggestCategory(data, item.merchant, item.type).id })),
+  ...data, queue: data.queue.map(({ forId, ...item }) => ({ ...item, ...suggestFor(data, item) })),
 });
 
 export function createCategory(data, { name, icon, essential }) {

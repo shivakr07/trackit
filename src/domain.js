@@ -12,14 +12,22 @@ export const categories = [
   ['cat-09', 'Education', 'school-outline', '#3F51B5', false],
   ['cat-10', 'Transfers', 'swap-horizontal-outline', '#FF9800', false],
   ['cat-11', 'Income', 'wallet-outline', '#4CAF50', false],
+  ['cat-13', 'Not counted', 'remove-circle-outline', '#6B7280', false],
+  ['cat-14', 'Money back', 'return-down-back-outline', '#4CAF50', false],
   ['cat-12', 'Other', 'ellipsis-horizontal-outline', '#6B7280', false],
 ].map(([id, name, icon, color, essential]) => ({ id, name, icon, color, essential }));
 
 export const allCategories = data => [...categories.slice(0, -1), ...(data.settings.categories || []), categories[categories.length - 1]];
 
+export const notCounted = 'cat-13';
+export const moneyBack = 'cat-14';
+const neutral = [notCounted, moneyBack];
+export const isNeutral = item => neutral.includes(item.category_id ?? item.categoryId);
+export const categoriesFor = (data, type) => allCategories(data).filter(({ id }) => type === 'debit' ? !['cat-11', moneyBack].includes(id) : ['cat-11', 'cat-12', ...neutral].includes(id) || id.startsWith('own-'));
+
 export const withCategory = (item, category) => ({
   ...item, category_id: category.id, category_name: category.name, category_icon: category.icon,
-  bucket_id: item.type === 'debit' ? (category.essential ? 'essentials' : 'fun') : null,
+  bucket_id: item.type === 'debit' && !neutral.includes(category.id) ? (category.essential ? 'essentials' : 'fun') : null,
 });
 
 export const bucketNames = {
@@ -50,6 +58,7 @@ export function summarize(transactions, start, end) {
   let spending = 0;
   const groups = {};
   for (const item of selected) {
+    if (isNeutral(item)) continue;
     const cents = Math.round(item.amount * 100);
     if (item.type === 'credit') income += cents;
     else {
@@ -74,7 +83,7 @@ export function groupByDay(transactions) {
     if (groups.at(-1)?.day !== day) groups.push({ day, items: [], cents: 0 });
     const group = groups.at(-1);
     group.items.push(item);
-    if (item.type === 'debit') group.cents += Math.round(item.amount * 100);
+    if (item.type === 'debit' && !isNeutral(item)) group.cents += Math.round(item.amount * 100);
   }
   return groups.map(({ day, items, cents }) => ({ day, items, spent: cents / 100 }));
 }
@@ -84,12 +93,12 @@ export function guessCategory(merchant, type) {
   const rules = [
     [/swiggy|zomato|restaurant|cafe|food/i, 'Food & Drinks'],
     [/grocery|grocer|bigbasket|blinkit|zepto|dmart/i, 'Groceries'],
-    [/uber|ola|metro|petrol|fuel|rail/i, 'Transport'],
+    [/\b(?:uber|ola|metro|petrol|fuel|rail|irctc)/i, 'Transport'],
     [/amazon|flipkart|myntra|shopping/i, 'Shopping'],
     [/netflix|spotify|hotstar|cinema/i, 'Entertainment'],
     [/airtel|jio|vodafone|internet/i, 'Phone & Internet'],
     [/hospital|pharmacy|medical/i, 'Health'],
-    [/rent|electricity|water bill|gas bill/i, 'Home & Bills'],
+    [/\brent\b|electricity|water bill|gas bill/i, 'Home & Bills'],
   ];
   const name = rules.find(([pattern]) => pattern.test(merchant || ''))?.[1] || 'Other';
   return categories.find(category => category.name === name);

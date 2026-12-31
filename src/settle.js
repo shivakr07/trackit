@@ -1,36 +1,40 @@
 import { refreshSuggestions } from './categories.js';
-import { allCategories, createTransaction } from './domain.js';
+import { withReturn } from './counting.js';
+import { allCategories, createTransaction, isNeutral } from './domain.js';
 import { withGroup } from './group.js';
 
 const cents = value => Math.round(value * 100);
 
 export function queueTotals(queue) {
-  const sum = type => queue.filter(item => item.type === type).reduce((total, item) => total + cents(item.amount), 0) / 100;
+  const sum = type => queue.filter(item => item.type === type && !isNeutral(item)).reduce((total, item) => total + cents(item.amount), 0) / 100;
   return { spent: sum('debit'), received: sum('credit') };
 }
 
 export function suggestedTotals(data) {
   const totals = new Map();
   for (const item of data.queue) {
-    if (item.type === 'debit') totals.set(item.categoryId, (totals.get(item.categoryId) || 0) + cents(item.amount));
+    if (item.type === 'debit' || isNeutral(item)) totals.set(item.categoryId, (totals.get(item.categoryId) || 0) + cents(item.amount));
   }
   return [...totals].map(([categoryId, amount]) => ({ category: allCategories(data).find(category => category.id === categoryId), amount: amount / 100 }))
     .sort((first, second) => second.amount - first.amount);
 }
 
-const toTransaction = (data, item, categoryId, amount = item.amount) => createTransaction({
-  amount, type: item.type, categoryId, paymentMode: item.paymentMode, date: item.date,
-  merchant: item.merchant || (item.type === 'credit' ? 'Money received' : 'Payment'),
-}, allCategories(data));
+const toTransaction = (data, item, categoryId, amount = item.amount, forId = item.forId) => withReturn({
+  ...createTransaction({
+    amount, type: item.type, categoryId, paymentMode: item.paymentMode, date: item.date,
+    merchant: item.merchant || (item.type === 'credit' ? 'Money received' : 'Payment'),
+  }, allCategories(data)),
+  seen_id: item.id,
+}, forId);
 
 const finish = (data, transactions) => ({ ...data, queue: [], transactions: [...transactions, ...data.transactions] });
 
 export const quickSettle = data => finish(data, data.queue.map(item => toTransaction(data, item, item.categoryId)));
 
-export function settleOne(data, id, categoryId, group = null) {
+export function settleOne(data, id, categoryId, group = null, forId = null) {
   const item = data.queue.find(candidate => candidate.id === id);
   if (!item) throw new Error('This payment was already sorted.');
-  return refreshSuggestions({ ...data, queue: data.queue.filter(candidate => candidate.id !== id), transactions: [withGroup(toTransaction(data, item, categoryId), group), ...data.transactions] });
+  return refreshSuggestions({ ...data, queue: data.queue.filter(candidate => candidate.id !== id), transactions: [withGroup(toTransaction(data, item, categoryId, item.amount, forId), group), ...data.transactions] });
 }
 
 export const discardOne = (data, id) => ({ ...data, queue: data.queue.filter(item => item.id !== id) });
@@ -55,7 +59,7 @@ export function splitQueue(data, shares) {
   const transactions = [];
   let index = 0;
   for (const item of data.queue) {
-    if (item.type === 'credit') { transactions.push(toTransaction(data, item, 'cat-11')); continue; }
+    if (item.type === 'credit' || isNeutral(item)) { transactions.push(toTransaction(data, item, item.categoryId)); continue; }
     let remaining = cents(item.amount);
     while (remaining > 0) {
       while (targets[index].left === 0) index += 1;

@@ -1,9 +1,10 @@
-import { bucketNames, categories, generateId, positiveAmount } from './domain.js';
+import { counted } from './counting.js';
+import { bucketNames, categories, generateId, isNeutral, positiveAmount } from './domain.js';
 
 const cents = value => Math.round((value || 0) * 100);
 const sum = values => values.reduce((total, value) => total + value, 0);
 
-export const bucketOf = item => item.bucket_id || (categories.find(category => category.id === item.category_id)?.essential ? 'essentials' : 'fun');
+export const bucketOf = item => isNeutral(item) ? null : item.bucket_id || (categories.find(category => category.id === item.category_id)?.essential ? 'essentials' : 'fun');
 
 export function planAmounts({ settings, goals }) {
   const salary = cents(settings.monthlyIncome);
@@ -48,7 +49,8 @@ export function dailyAllowance(data, now = new Date()) {
   if (start >= tomorrow) return null;
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const startDay = start > monthStart ? new Date(start).getDate() : 1;
-  const spent = (bucket, from, to) => sum(data.transactions.filter(item => item.type === 'debit' && bucketOf(item) === bucket && item.transaction_date >= from && item.transaction_date < to).map(item => cents(item.amount)));
+  const { transactions } = counted(data);
+  const spent = (bucket, from, to) => sum(transactions.filter(item => item.type === 'debit' && bucketOf(item) === bucket && item.transaction_date >= from && item.transaction_date < to).map(item => cents(item.amount)));
   const bills = Math.max(cents(plan.essentials), spent('essentials', monthStart, tomorrow));
   const spentBefore = spent('fun', monthStart, today);
   const spentToday = spent('fun', today, tomorrow);

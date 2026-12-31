@@ -1,6 +1,8 @@
-import { learnedCategory, refreshSuggestions } from './categories.js';
+import { refreshSuggestions, suggestFor } from './categories.js';
+import { withReturn } from './counting.js';
 import { allCategories, cooldown, createTransaction, generateId, parseSms, positiveAmount, withCategory } from './domain.js';
 import { withGroup } from './group.js';
+import { readPayment } from './messages.js';
 
 const requireText = (value, message) => {
   const text = String(value ?? '').trim();
@@ -9,15 +11,26 @@ const requireText = (value, message) => {
 };
 
 export function addTransaction(data, form) {
-  return { ...data, transactions: [withGroup(createTransaction(form, allCategories(data)), form.group), ...data.transactions] };
+  return { ...data, transactions: [withReturn(withGroup(createTransaction(form, allCategories(data)), form.group), form.forId), ...data.transactions] };
 }
 
 export function importMessage(data, text) {
   const parsed = parseSms(text || '');
-  if (!parsed) throw new Error('No completed payment found in this message.');
-  if (data.transactions.some(item => item.sms_hash === parsed.sms_hash)) throw new Error('This message has already been imported.');
-  const learned = learnedCategory(data, parsed.merchant_name, parsed.type);
-  return { ...data, transactions: [learned ? withCategory(parsed, learned) : parsed, ...data.transactions] };
+  if (!parsed) throw new Error('No completed payment found. Loan and prize messages are skipped, so add real ones yourself.');
+  const { ref, hint } = readPayment(text);
+  const { type, amount, transaction_date: date, merchant_name: merchant } = parsed;
+  if (data.transactions.some(item => item.sms_hash === parsed.sms_hash) || (ref && data.seen.some(item => item.ref === ref && item.type === type))) throw new Error('This payment has already been added.');
+  const { categoryId, forId } = suggestFor(data, { type, amount, date, merchant, hint });
+  const transaction = withReturn(withCategory(parsed, allCategories(data).find(category => category.id === categoryId)), forId);
+  const seen = ref ? [...data.seen, { id: transaction.id, amount, type, date, sources: ['Bank message'], captureIds: [], name: merchant, ref }] : data.seen;
+  return { ...data, seen, transactions: [transaction, ...data.transactions] };
+}
+
+export function editTransaction(data, id, { type, amount, merchant, date, categoryId, group = null, forId = null }) {
+  const total = positiveAmount(amount);
+  const edit = ({ group_total, group_people, ...item }) => ({ ...item, type, amount: total, merchant_name: merchant.trim() || item.merchant_name, transaction_date: date });
+  const edited = changeCategory({ ...data, transactions: data.transactions.map(item => item.id === id ? edit(item) : item) }, id, categoryId, group);
+  return refreshSuggestions({ ...edited, transactions: edited.transactions.map(item => item.id === id ? withReturn(item, forId) : item) });
 }
 
 export function changeCategory(data, id, categoryId, group = null) {

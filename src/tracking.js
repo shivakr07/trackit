@@ -1,3 +1,4 @@
+import { applyReturns } from './counting.js';
 import { emptyData } from './persistence.js';
 
 const midnight = (year, month, day) => new Date(year, month, day).getTime();
@@ -5,7 +6,22 @@ export const dayText = time => new Date(time).toLocaleDateString('en-IN', { day:
 
 export function tracked(data) {
   const { startDate } = data.settings;
-  return startDate ? { ...data, transactions: data.transactions.filter(item => item.transaction_date >= startDate) } : data;
+  const transactions = applyReturns(data.transactions);
+  return { ...data, transactions: startDate ? transactions.filter(item => item.transaction_date >= startDate) : transactions };
+}
+
+export const dayInput = time => {
+  const date = new Date(time);
+  return [String(date.getDate()).padStart(2, '0'), String(date.getMonth() + 1).padStart(2, '0'), date.getFullYear()].join('/');
+};
+
+// Keeps the original time of day, so payments stay in order.
+export function paymentTime(text, original = Date.now(), now = Date.now()) {
+  const day = parseDay(text);
+  if (dayInput(original) === dayInput(day)) return original;
+  if (day > now) throw new Error('The date can\'t be in the future.');
+  const time = new Date(original);
+  return Math.min(now, new Date(day).setHours(time.getHours(), time.getMinutes(), time.getSeconds()));
 }
 
 export function startOptions(now = new Date()) {
