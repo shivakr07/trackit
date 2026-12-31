@@ -23,10 +23,12 @@ Screenshots show the browser preview with sample data.
 ## What it does
 
 - **Finds payments for you.** With notification access, Trackit reads alerts from payment apps and bank messages and works out whether money was spent or received. You can also add payments by hand or paste a bank message.
-- **Sorts them quickly.** Settle everything at once, split the total by category, or go one by one.
+- **Sorts them quickly.** Settle everything at once, split the total by category, or go one by one. Trackit remembers the category you chose for a person or shop and suggests it next time.
+- **Fits your categories.** Add your own when the built-in ones don't suit you.
 - **Shows what's free to spend today.** (Salary - savings - bills - other spending before today) / days left in the month.
 - **Handles group bills.** Only your share counts as spending. Group spend keeps the full amount.
-- **Explains your month.** See spending by category, everyday spending by day, and what's left in your plan.
+- **Explains your spending.** See 1 or 2 weeks, 1, 3 or 6 months, or a year, by category and over time. Plan by week, month or year.
+- **Starts when you want.** Track from today, a new month, a new year or any date, or reset and begin again.
 - **Plans with ChatGPT or Gemini.** Trackit copies a summary and opens the chat for you to paste. A free account works, and no API key is needed.
 - **Helps you save.** Set goals, wait 48 hours before buying something you want, and spot repeating payments.
 

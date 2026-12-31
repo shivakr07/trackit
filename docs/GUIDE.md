@@ -52,8 +52,8 @@ To remove someone, delete their email from the same list.
 2. **Raise both numbers in `app.json`.** `versionCode` must go up every time, or Google rejects the file.
 
    ```json
-   "version": "1.4.2",
-   "versionCode": 7
+   "version": "1.5.1",
+   "versionCode": 8
    ```
 
 3. **Save the code to GitHub.**

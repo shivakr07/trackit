@@ -2,7 +2,7 @@
   "expo": {
     "name": "Trackit",
     "slug": "trackit-recovered",
-    "version": "1.4.1",
+    "version": "1.5.0",
     "orientation": "portrait",
     "scheme": "trackit-recovered",
     "userInterfaceStyle": "automatic",
@@ -10,7 +10,7 @@
     "newArchEnabled": true,
     "android": {
       "package": "com.trackitapp.expenses",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
