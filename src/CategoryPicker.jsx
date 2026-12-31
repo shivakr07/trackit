@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { categoriesFor, moneyBack, money, notCounted } from './domain.js';
+import { FriendsField } from './Friends.jsx';
+import { parseNames } from './friends.js';
 import { myShare, newGroup } from './group.js';
 import NewCategory from './NewCategory.jsx';
 import { ReturnPicker } from './PaymentParts.jsx';
@@ -38,8 +40,9 @@ export default function CategoryPicker({ data, all, commit, type, date, hint, va
             <Segmented label="Your share" options={[['people', 'Split equally'], ['share', 'I know my share']]} value={group.mode} onChange={mode => onGroupChange({ ...group, mode })} />
           </View>
           {group.mode === 'people'
-            ? <Field label="How many people, including you?" numeric value={group.people} onChangeText={people => onGroupChange({ ...group, people })} hint={shareText(total, group)} />
+            ? <Field label="How many people, including you?" numeric value={group.people} onChangeText={people => onGroupChange({ ...group, people })} placeholder={parseNames(group.names).length ? String(parseNames(group.names).length + 1) : ''} hint={shareText(total, group)} />
             : <Field label="Your share" numeric value={group.share} onChangeText={share => onGroupChange({ ...group, share })} placeholder="₹0" hint={shareText(total, group)} />}
+          <FriendsField data={data} all={all} commit={commit} total={total} group={group} onChange={onGroupChange} />
         </View>
       )}
     </View>

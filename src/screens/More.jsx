@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { finishWant, setTheme } from '../actions.js';
+import { finishWant, setSetting, setTheme } from '../actions.js';
 import { exportBackup, pickBackup } from '../backup.js';
 import { cooldown, money } from '../domain.js';
 import { themeOptions, useTheme } from '../theme.js';
@@ -52,6 +52,12 @@ export function Settings({ app }) {
       <Section title="Tracking">
         <Row title="Start date" detail={data.settings.startDate ? `From ${dayText(data.settings.startDate)}` : 'Every payment'} trailing={<Chevron />} onPress={() => open('start')} label="Start date" />
         <Row last title="Reset" detail="Delete payments or everything" trailing={<Chevron />} onPress={() => open('reset')} label="Reset" />
+      </Section>
+      <Section title="Friend reminders">
+        <Card style={{ gap: 12 }}>
+          <Segmented label="Friend reminders" options={[['off', 'Off'], ['on', 'On']]} value={data.settings.friendReminders || 'off'} onChange={value => run(current => setSetting(current, 'friendReminders', value))} />
+          <Txt size="small" color={theme.muted}>Remembers who owes you and writes a gentle message. You always press send.</Txt>
+        </Card>
       </Section>
       <Section title="Backup">
         <Card style={{ gap: 12 }}>

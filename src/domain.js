@@ -134,12 +134,14 @@ export function validateBackup(value) {
   if (settings.startDate !== undefined && !(Number.isFinite(settings.startDate) && settings.startDate > 0)) throw new Error('Invalid start date in backup.');
   if (settings.planPeriod !== undefined && !['week', 'month', 'year'].includes(settings.planPeriod)) throw new Error('Invalid plan period in backup.');
   if (settings.categories !== undefined && !(Array.isArray(settings.categories) && settings.categories.every(item => typeof item?.id === 'string' && item.id.startsWith('own-') && typeof item.name === 'string' && item.name && typeof item.icon === 'string' && typeof item.essential === 'boolean'))) throw new Error('Invalid categories in backup.');
+  if (settings.friendReminders !== undefined && !['on', 'off'].includes(settings.friendReminders)) throw new Error('Invalid reminder setting in backup.');
   const ids = new Set();
   for (const item of value.transactions) {
     positiveAmount(item.amount);
     if (typeof item.id !== 'string' || !item.id || ids.has(item.id) || !['credit', 'debit'].includes(item.type) || !Number.isFinite(item.transaction_date)) throw new Error('Invalid transaction in backup.');
     if (typeof item.merchant_name !== 'string' || typeof item.category_name !== 'string' || typeof item.payment_mode !== 'string') throw new Error('Invalid transaction labels in backup.');
     if (item.group_total != null && !(Number.isFinite(item.group_total) && item.group_total >= item.amount)) throw new Error('Invalid group expense in backup.');
+    if (item.group_friends !== undefined && !(Array.isArray(item.group_friends) && item.group_friends.every(friend => typeof friend?.name === 'string' && friend.name && Number.isFinite(friend.amount) && friend.amount > 0))) throw new Error('Invalid friends in backup.');
     ids.add(item.id);
   }
   for (const goal of value.goals) {

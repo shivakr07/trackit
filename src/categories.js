@@ -1,5 +1,6 @@
 import { likelyReturn } from './counting.js';
 import { allCategories, categories, generateId, guessCategory, moneyBack, notCounted } from './domain.js';
+import { matchRepayment } from './friends.js';
 
 export const categoryIcons = [
   'pricetag-outline', 'heart-outline', 'paw-outline', 'barbell-outline', 'airplane-outline', 'gift-outline',
@@ -33,7 +34,10 @@ const hints = { own: notCounted, back: moneyBack };
 // A matching bill or refund says more about money received than what the same person sent last time.
 export function suggestFor(data, item) {
   const credit = item.type === 'credit';
-  const link = credit && (data.transactions.some(({ id }) => id === item.refundOf) ? item.refundOf : likelyReturn(data, item));
+  const refund = credit && data.transactions.some(({ id }) => id === item.refundOf) && item.refundOf;
+  const repayment = credit && !refund && matchRepayment(data, item);
+  if (repayment) return repayment;
+  const link = refund || (credit && likelyReturn(data, item));
   if (link) return { categoryId: moneyBack, forId: link };
   const hinted = hints[item.hint];
   return { categoryId: (credit && hinted) || learnedCategory(data, item.merchant, item.type)?.id || hinted || guessCategory(item.merchant, item.type).id };

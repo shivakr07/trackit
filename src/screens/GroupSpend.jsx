@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { money } from '../domain.js';
+import { FriendsOwing } from '../Friends.jsx';
 import { groupSummary } from '../group.js';
 import { useTheme } from '../theme.js';
 import { Card, CategoryIcon, Empty, Row, Section, Txt, styles } from '../ui.jsx';
@@ -21,6 +22,7 @@ export default function GroupSpend({ app }) {
           <View style={styles.grow}><Txt size="small" color={theme.muted}>Paid for others</Txt><Txt size="strong">{money(others)}</Txt></View>
         </View>
       </Card>
+      <FriendsOwing app={app} />
       <Section title="Group expenses">
         <View>
           {items.length ? items.map((item, index) => {

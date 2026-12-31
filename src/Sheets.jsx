@@ -8,6 +8,7 @@ import { useTheme } from './theme.js';
 import { dayInput, paymentTime } from './tracking.js';
 import { Button, Field, Segmented, Sheet, Txt } from './ui.jsx';
 import CategoryPicker from './CategoryPicker.jsx';
+import { FriendSheet } from './Friends.jsx';
 import { DayField } from './PaymentParts.jsx';
 import NewCategory from './NewCategory.jsx';
 import { ResetSheet, StartSheet } from './TrackingSheets.jsx';
@@ -149,7 +150,7 @@ function RestoreSheet({ backup, commit, onClose }) {
 
 const CategorySheet = ({ data, commit, onClose }) => <Sheet visible title="New category" onClose={onClose}><NewCategory data={data} commit={commit} onDone={onClose} /></Sheet>;
 
-const sheets = { category: CategorySheet, start: StartSheet, reset: ResetSheet, review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: PlanSheet, daily: DailySheet, restore: RestoreSheet, consent: ConsentSheet };
+const sheets = { friend: FriendSheet, category: CategorySheet, start: StartSheet, reset: ResetSheet, review: ReviewSheet, transaction: TransactionSheet, detail: DetailSheet, goal: GoalSheet, deposit: DepositSheet, want: WantSheet, sms: MessageSheet, profile: PlanSheet, daily: DailySheet, restore: RestoreSheet, consent: ConsentSheet };
 
 export default function Sheets({ sheet, ...rest }) {
   if (!sheet) return null;

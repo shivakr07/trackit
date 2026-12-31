@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { counted } from '../counting.js';
 import { money, monthSummary } from '../domain.js';
+import { FriendNudge } from '../Friends.jsx';
 import { periodForPlan, plannedFor, rangeOf, spentFor } from '../periods.js';
 import { useTheme } from '../theme.js';
 import { dayText } from '../tracking.js';
@@ -67,7 +68,8 @@ export default function Home({ app }) {
           <Figure label="Left over" value={month.saved} color={month.saved < 0 ? theme.red : theme.ink} />
         </View>
       </Card>
-      <CaptureCard capture={app.capture} go={go} open={open} />
+      <CaptureCard app={app} />
+      <FriendNudge app={app} />
       {data.queue.length > 0 && (
         <Card style={[styles.inline, { marginBottom: 14 }]}>
           <Txt size="strong" style={styles.grow}>{data.queue.length === 1 ? '1 payment to sort' : `${data.queue.length} payments to sort`}</Txt>
