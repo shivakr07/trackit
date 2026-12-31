@@ -38,7 +38,7 @@ export function PlanSheet({ data, commit, onClose }) {
       <View style={{ marginBottom: 16 }}><Segmented label="Plan by" options={[['week', 'Weekly'], ['month', 'Monthly'], ['year', 'Yearly']]} value={period} onChange={value => { setError(''); setPeriod(value); }} /></View>
       <Field label="Your name" value={form.displayName} onChangeText={set('displayName')} />
       <Field label={`Salary or income each ${period}`} numeric value={form.salary} onChangeText={set('salary')} placeholder="₹0" />
-      <Field label={`Bills and essentials each ${period}`} numeric value={form.bills} onChangeText={set('bills')} placeholder="₹0" hint="Rent, groceries, phone, health" />
+      <Field label={`Bills and essentials each ${period}`} numeric value={form.bills} onChangeText={set('bills')} placeholder="₹0" hint="Rent, loan EMIs, groceries, phone, health" />
       <Txt size="heading">How much do you want to save?</Txt>
       <Txt size="small" color={theme.muted} style={{ marginTop: 2, marginBottom: 12 }}>Trackit keeps this aside, so it isn't part of your spending money.</Txt>
       {form.savings.map((item, index) => (
@@ -55,6 +55,7 @@ export function PlanSheet({ data, commit, onClose }) {
         <Row last title={`You can spend each ${period}`} trailing={<Txt size="strong" color={free < 0 ? theme.red : theme.green}>{money(free)}</Txt>} />
       </View>
       {error !== '' && <Txt accessibilityRole="alert" color={theme.red} style={{ marginBottom: 8 }}>{error}</Txt>}
+      <Txt size="small" color={theme.muted} style={{ marginTop: 8 }}>Loan and prize alerts aren't tracked, as many are spam. Add real ones yourself with +.</Txt>
     </Sheet>
   );
 }
@@ -81,7 +82,7 @@ export function DailySheet({ data, details = false, onClose }) {
           <Row title="Spent before today" trailing={`-${money(daily.spentBefore)}`} />
           <Row title={daily.daysLeft === 1 ? '1 day left' : `${daily.daysLeft} days left`} trailing={`${money(daily.allowance)} a day`} last={!daily.spentToday && !data.queue.length} />
           {daily.spentToday > 0 && <Row last={!data.queue.length} title="Spent today" trailing={`-${money(daily.spentToday)}`} />}
-          {data.queue.length > 0 && <Row last title="Unsorted payments" trailing="Not counted" />}
+          {data.queue.length > 0 && <Row last title="Unsorted payments" trailing="Included" />}
         </>
       )}
     </Sheet>

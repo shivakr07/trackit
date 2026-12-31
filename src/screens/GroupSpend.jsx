@@ -24,7 +24,7 @@ export default function GroupSpend({ app }) {
       <Section title="Group expenses">
         <View>
           {items.length ? items.map((item, index) => {
-            return <Row key={item.id} last={index === items.length - 1} leading={<CategoryIcon icon={iconOf(item)} />} title={item.merchant_name} detail={`${item.group_people ? `${item.group_people} people · ` : ''}Your share ${money(item.amount)}`} trailing={money(item.group_total)} onPress={() => open('detail', { item })} label={`Edit ${item.merchant_name} transaction`} />;
+            return <Row key={item.id} last={index === items.length - 1} leading={<CategoryIcon icon={iconOf(item)} />} title={item.merchant_name} detail={`${item.group_people ? `${item.group_people} people · ` : ''}Your share ${money(item.amount)}${item.returned ? ` · ${money(item.returned)} back` : ''}`} trailing={money(item.group_total)} onPress={() => open('detail', { item })} label={`Edit ${item.merchant_name} transaction`} />;
           }) : <Empty icon="people-outline" text="No group expenses this month" />}
         </View>
       </Section>

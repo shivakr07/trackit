@@ -46,7 +46,7 @@ export function TransactionList({ items, open, emptyText, showDay = true }) {
             label={`Edit ${item.merchant_name} transaction`}
             leading={<CategoryIcon icon={iconOf(item)} />}
             title={item.merchant_name}
-            detail={`${item.category_name || 'Other'}${item.group_total ? ' · Group' : ''}${showDay ? ` · ${day}` : ''}`}
+            detail={`${item.category_name || 'Other'}${item.group_total ? ' · Group' : ''}${item.returned ? ` · ${money(item.returned)} back` : ''}${showDay ? ` · ${day}` : ''}`}
             trailing={<Txt size="strong" color={item.type === 'credit' ? theme.green : theme.ink}>{item.type === 'credit' ? '+' : '-'}{money(item.amount)}</Txt>}
             onPress={() => open('detail', { item })}
           />

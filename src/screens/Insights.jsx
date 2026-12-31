@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import AiInsights from '../AskAi.jsx';
 import { Bars, ShareBar, rankStyle } from '../charts.jsx';
+import { counted } from '../counting.js';
 import { bucketNames, money } from '../domain.js';
 import { barsOf, periodForPlan, periods, plannedFor, rangeOf, rangeSummary, rangeTitle, spentFor } from '../periods.js';
 import { bucketOf } from '../plan.js';
@@ -35,8 +36,9 @@ function Plan({ app, title, range }) {
   );
 }
 
-export default function Insights({ app }) {
+export default function Insights({ app: shell }) {
   const theme = useTheme();
+  const app = { ...shell, data: counted(shell.data) };
   const { data } = app;
   const [period, setPeriod] = useState(periodForPlan[data.settings.planPeriod || 'month']);
   const [offset, setOffset] = useState(0);

@@ -34,7 +34,7 @@ export function Button({ children, onPress, kind = 'primary', disabled = false, 
   const background = { primary: theme.action, secondary: theme.field, danger: theme.redSoft, plain: 'transparent' }[kind];
   const color = { primary: theme.onAction, secondary: theme.ink, danger: theme.red, plain: theme.muted }[kind];
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, { backgroundColor: background, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={typeof children === 'string' ? children : undefined} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.button, { backgroundColor: background, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, style]}>
       {icon && <Ionicons name={icon} size={20} color={color} />}
       <Txt size="strong" color={color} style={{ textAlign: 'center' }}>{children}</Txt>
     </Pressable>

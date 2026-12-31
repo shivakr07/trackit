@@ -1,11 +1,11 @@
 import React from 'react';
 import { View } from 'react-native';
 import { removeCategory } from '../categories.js';
-import { categories } from '../domain.js';
+import { categories, isNeutral } from '../domain.js';
 import { useTheme } from '../theme.js';
 import { Button, CategoryIcon, Empty, IconButton, Row, Section, Txt } from '../ui.jsx';
 
-const kind = category => category.id === 'cat-11' ? 'Money received' : category.essential ? 'Bills' : 'Everyday';
+const kind = category => isNeutral({ category_id: category.id }) ? 'Left out of totals' : category.id === 'cat-11' ? 'Money received' : category.essential ? 'Bills' : 'Everyday';
 
 export default function Categories({ app }) {
   const theme = useTheme();

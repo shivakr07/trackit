@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import { counted } from '../counting.js';
 import { money, monthSummary } from '../domain.js';
 import { periodForPlan, plannedFor, rangeOf, spentFor } from '../periods.js';
 import { useTheme } from '../theme.js';
@@ -41,12 +42,13 @@ export default function Home({ app }) {
   const theme = useTheme();
   const { data, open, go, daily } = app;
   const waiting = data.settings.startDate > Date.now();
-  const month = monthSummary(data.transactions);
+  const totals = counted(data);
+  const month = monthSummary(totals.transactions);
   const recent = [...data.transactions].sort((first, second) => second.transaction_date - first.transaction_date).slice(0, 5);
   return (
     <>
       <Card style={{ backgroundColor: theme.glass, borderColor: theme.glassLine, padding: 20, marginBottom: 14 }}>
-        {daily ? <Today data={data} daily={daily} onPress={() => open('daily', { details: true })} /> : waiting ? (
+        {daily ? <Today data={totals} daily={daily} onPress={() => open('daily', { details: true })} /> : waiting ? (
           <>
             <Txt size="small" color={theme.muted}>Tracking starts</Txt>
             <Txt size="title" style={{ marginTop: 4, marginBottom: 16 }}>{dayText(data.settings.startDate)}</Txt>

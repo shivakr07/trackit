@@ -13,7 +13,7 @@ import { ingest } from './queue.js';
 import { loadData, saveData } from './storage';
 import { ThemeContext, resolveTheme, useTheme } from './theme.js';
 import { tracked } from './tracking.js';
-import { IconButton, Txt, radius, styles as shared } from './ui.jsx';
+import { IconButton, Txt, radius, styles as shared, Button } from './ui.jsx';
 import Glow from './Glow.jsx';
 import Sheets from './Sheets.jsx';
 import Home from './screens/Home.jsx';
@@ -32,17 +32,18 @@ const screens = {
   group: ['Group spend', GroupSpend], wants: ['Want list', Wants], subscriptions: ['Subscriptions', Subscriptions], categories: ['Categories', Categories], settings: ['Settings', Settings], about: ['About', About], privacy: ['Privacy policy', Privacy],
 };
 
-function Shell({ data: all, commit, capture }) {
+function Shell({ data: all, commit, capture, history, undo }) {
   const theme = useTheme();
   const data = tracked(all);
   const daily = dailyAllowance(data);
   const [screen, setScreen] = useState('home');
   const [date, setDate] = useState(new Date());
   const [sheet, setSheet] = useState(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(null);
+  const notify = (text, canUndo = false) => setNotice({ text, undo: canUndo ? history.current : null });
   const scroll = useRef(null);
   const isTab = tabs.some(([key]) => key === screen);
-  const go = next => { setScreen(next); setNotice(''); scroll.current?.scrollTo({ y: 0, animated: false }); };
+  const go = next => { setScreen(next); setNotice(null); scroll.current?.scrollTo({ y: 0, animated: false }); };
 
   useEffect(() => {
     if (screen === 'home') return undefined;
@@ -69,9 +70,9 @@ function Shell({ data: all, commit, capture }) {
   const inMonth = value => value.getMonth() === date.getMonth() && value.getFullYear() === date.getFullYear();
   const monthly = data.transactions.filter(item => inMonth(new Date(item.transaction_date))).sort((first, second) => second.transaction_date - first.transaction_date);
   const app = {
-    data, all, daily, date, setDate, monthly, go, capture, notify: setNotice,
+    data, all, daily, date, setDate, monthly, go, capture, notify,
     open: (kind, values = {}) => setSheet({ kind, ...values }),
-    run: operation => { try { commit(operation); } catch (failure) { setNotice(failure.message); } },
+    run: operation => { try { commit(operation); } catch (failure) { notify(failure.message); } },
   };
   const [title, Screen] = screens[screen];
 
@@ -88,14 +89,15 @@ function Shell({ data: all, commit, capture }) {
             </View>
             {['home', 'activity'].includes(screen) && <IconButton filled icon="add" label="Add transaction" onPress={() => setSheet({ kind: 'transaction' })} />}
           </View>
-          {notice !== '' && (
-            <View style={[styles.notice, { backgroundColor: theme.accentSoft }]}>
-              <Txt style={shared.grow}>{notice}</Txt>
-              <IconButton icon="close" label="Dismiss" onPress={() => setNotice('')} />
-            </View>
-          )}
           <Screen app={app} />
         </ScrollView>
+        {notice && (
+          <View accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: theme.accentSoft }]}>
+            <Txt style={shared.grow}>{notice.text}</Txt>
+            {notice.undo && notice.undo === history.current && <Button kind="plain" icon="arrow-undo-outline" style={{ paddingHorizontal: 8 }} onPress={() => { undo(); setNotice(null); }}>Undo</Button>}
+            <IconButton icon="close" label="Dismiss" onPress={() => setNotice(null)} />
+          </View>
+        )}
         <View style={[styles.tabBar, { backgroundColor: theme.background, borderColor: theme.line }]} accessibilityRole="tablist">
           {tabs.map(([key, label, icon]) => {
             const selected = key === screen || (key === 'more' && !isTab);
@@ -108,7 +110,7 @@ function Shell({ data: all, commit, capture }) {
           })}
         </View>
       </View>
-      <Sheets sheet={sheet} data={data} all={all} commit={commit} notify={setNotice} onClose={() => setSheet(null)} />
+      <Sheets sheet={sheet} data={data} all={all} commit={commit} notify={notify} history={history} undo={undo} onClose={() => setSheet(null)} />
     </SafeAreaView>
   );
 }
@@ -122,11 +124,21 @@ export default function App() {
   const [fatal, setFatal] = useState('');
   const [capture, setCapture] = useState({ supported: paymentListener !== null, enabled: false, error: '', checked: paymentListener === null, visit: 1 });
   const latest = useRef(null);
-  const commit = operation => {
-    const next = operation(latest.current);
+  const history = useRef(null);
+  const store = next => {
     saveData(next);
     latest.current = next;
     setData(next);
+  };
+  const commit = operation => {
+    const before = latest.current;
+    store(operation(before));
+    history.current = { before };
+  };
+  const undo = () => {
+    if (!history.current) return;
+    store(history.current.before);
+    history.current = null;
   };
   useEffect(() => {
     try { latest.current = loadData(); setData(latest.current); } catch (failure) { setFatal(`Can't read your saved data: ${failure.message}`); return undefined; }
@@ -139,6 +151,8 @@ export default function App() {
         const waiting = await paymentListener.getWaiting();
         if (waiting.length) {
           commit(current => ingest(current, waiting));
+          // Undoing past this point would lose the new payments.
+          history.current = null;
           await paymentListener.consume(waiting.map(item => item.id));
         }
         setCapture({ supported: true, enabled, error: '', checked: true, visit });
@@ -161,7 +175,7 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeContext.Provider value={theme}>
         <StatusBar style={theme.dark ? 'light' : 'dark'} />
-        {data && (fontsLoaded || fontError) ? <Shell data={data} commit={commit} capture={capture} /> : (
+        {data && (fontsLoaded || fontError) ? <Shell data={data} commit={commit} capture={capture} history={history} undo={undo} /> : (
           <View style={[styles.loading, { backgroundColor: theme.background }]}>
             {fatal ? <Txt color={theme.red}>{fatal}</Txt> : <ActivityIndicator size="large" color={theme.accent} />}
           </View>
@@ -175,7 +189,7 @@ const styles = StyleSheet.create({
   frame: { flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
   content: { paddingHorizontal: 20, paddingBottom: 32 },
   header: { minHeight: 88, paddingTop: 18, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  notice: { borderRadius: radius, paddingLeft: 16, paddingRight: 4, marginBottom: 14, flexDirection: 'row', alignItems: 'center' },
+  notice: { borderRadius: radius, paddingLeft: 16, paddingRight: 4, marginHorizontal: 20, marginBottom: 8, flexDirection: 'row', alignItems: 'center' },
   tabBar: { flexDirection: 'row', minHeight: 62, borderTopWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
