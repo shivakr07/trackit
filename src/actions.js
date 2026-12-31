@@ -87,4 +87,5 @@ export function finishWant(data, id, status, now = Date.now()) {
   return { ...next, wants: next.wants.map(item => item.id === id ? { ...item, status } : item) };
 }
 
-export const setTheme = (data, theme) => ({ ...data, settings: { ...data.settings, theme } });
+export const setSetting = (data, key, value) => ({ ...data, settings: { ...data.settings, [key]: value } });
+export const setTheme = (data, theme) => setSetting(data, 'theme', theme);

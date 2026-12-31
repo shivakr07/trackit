@@ -1,16 +1,27 @@
 import React from 'react';
 import { View } from 'react-native';
+import { setSetting } from '../actions.js';
 import { money } from '../domain.js';
 import { useTheme } from '../theme.js';
 import { Button, Card, CategoryIcon, Empty, IconButton, Row, Txt, styles } from '../ui.jsx';
 
 export const iconOf = item => item.category_icon || 'ellipsis-horizontal-outline';
 
-export function CaptureCard({ capture, go, open }) {
+export function CaptureCard({ app }) {
   const theme = useTheme();
+  const { capture, data, go, open, run } = app;
   if (!capture.supported) return null;
   if (capture.error) return <Card style={{ marginBottom: 14 }}><Txt accessibilityRole="alert" color={theme.red}>{capture.error}</Txt></Card>;
-  if (capture.enabled) return null;
+  if (capture.enabled && data.settings.smallPaymentsNoted) return null;
+  if (capture.enabled) {
+    return (
+      <Card style={{ gap: 12, marginBottom: 14 }}>
+        <Txt size="heading">Keep payment app notifications on</Txt>
+        <Txt color={theme.muted}>Many banks are stopping SMS for payments of ₹500 or less. Trackit needs notifications from your payment apps to catch them.</Txt>
+        <Button kind="secondary" onPress={() => run(current => setSetting(current, 'smallPaymentsNoted', true))}>Got it</Button>
+      </Card>
+    );
+  }
   return (
     <Card style={{ gap: 12, marginBottom: 14 }}>
       <Txt size="heading">Track payments automatically</Txt>
